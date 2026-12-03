@@ -88,18 +88,18 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <Image Include="FLOPPY.ICO">
+    <Image Include="res\FLOPPY.ICO">
       <Filter>Файлы ресурсов</Filter>
     </Image>
   </ItemGroup>
   <ItemGroup>
-    <ResourceCompile Include="MSDOS.RC">
-      <Filter>Файлы ресурсов</Filter>
-    </ResourceCompile>
-  </ItemGroup>
-  <ItemGroup>
-    <Manifest Include="MSDOS.manifest">
+    <Manifest Include="res\MSDOS.manifest">
       <Filter>Файлы ресурсов</Filter>
     </Manifest>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="res\MSDOS.RC">
+      <Filter>Файлы ресурсов</Filter>
+    </ResourceCompile>
   </ItemGroup>
 </Project>
