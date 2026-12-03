@@ -1,9 +1,9 @@
 ## MS-DOS Executive remake (msdos) ##
 <img src="demo.png">
 
-<a href="https://betawiki.net/wiki/MS-DOS_Executive">MS-DOS Executive</a> is simple file manager and the default shell early Windows versions (1.x - 2.x). After Windows 3.0 Program manager replace MS-DOS Executive and became optional component. In Windows 3.1 program was decisively deleted from system.
+<a href="https://betawiki.net/wiki/MS-DOS_Executive">MS-DOS Executive</a> is simple file manager and the default shell early Windows versions (1.x - 2.x). After Windows 3.0 Program manager and File manager replace MS-DOS Executive and became optional component. In Windows 3.1 program was decisively deleted from system.
 
-Resource and header files (MSDOS.RC, SHMENU.H, SHSTRING.H) taken from Windows 2.11 OEM Adaptation Kit
+Resource and header files (MSDOS.RC, FLOPPY.ICO, SHMENU.H, SHSTRING.H) taken from Windows 2.11 OEM Adaptation Kit
 
 <img src="w10demo.png">
 
