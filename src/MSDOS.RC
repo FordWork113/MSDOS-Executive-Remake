@@ -2,7 +2,7 @@
 #include "shstring.h"
 #include "shmenu.h"
 
-1 RT_MANIFEST "app.manifest"
+1 RT_MANIFEST "MSDOS.manifest"
 
 SHELLICON   icon  PRELOAD    "FLOPPY.ICO"
 

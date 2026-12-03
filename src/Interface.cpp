@@ -1,5 +1,3 @@
-// PaintDirectory, PaintDrive, PaintDriveIcon, PaintPath, GetFileIndex
-
 #include <windows.h>
 #include "MainWnd.h"
 #include "Interface.h"
@@ -9,15 +7,15 @@
 int rowHeight = 16;
 int scrollPos = 0;
 
-int colWidth = 106;      // ширина одного столбца (обновляется при отрисовке)
-int visibleRows = 1;        // сколько строк влезает в окно (обновляется при отрисовке)
-int visibleCols = 1;        // сколько столбцов влезает в окно (обновляется при отрисовке)
+int colWidth = 106;
+int visibleRows = 1;
+int visibleCols = 1;
 
 int driveSpaceX;
 
-static RECT g_pathRect = {};          // область каталога в клиентских координатах окна
-static bool g_pathTracking = false;   // кнопка зажата, мышь захвачена
-static bool g_pathPressed = false;    // зажата и курсор сейчас над путём
+static RECT g_pathRect = {};
+static bool g_pathTracking = false; 
+static bool g_pathPressed = false;
 
 void PaintDirectory(HWND hwnd, HDC hdc)
 {
@@ -27,12 +25,10 @@ void PaintDirectory(HWND hwnd, HDC hdc)
     int height = rc.bottom - rc.top;
     if (width <= 0 || height <= 0) return;
 
-    // 1. Создаём буфер в памяти (Double Buffering)
     HDC memDC = CreateCompatibleDC(hdc);
     HBITMAP memBmp = CreateCompatibleBitmap(hdc, width, height);
     HBITMAP oldBmp = (HBITMAP)SelectObject(memDC, memBmp);
 
-    // Заливаем фон буфера белым цветом
     FillRect(memDC, &rc, (HBRUSH)(COLOR_WINDOW + 1));
 
     HFONT font = CreateFontW(10, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
@@ -101,10 +97,8 @@ void PaintDirectory(HWND hwnd, HDC hdc)
                     if (selRect.top < 0)          selRect.top = 0;
                     if (selRect.bottom > rc.bottom)  selRect.bottom = rc.bottom;
 
-                    // 1. Инверсия
                     InvertRect(memDC, &selRect);
 
-                    // 2. Тонкая рамка 1px
                     HPEN hBorderPen = CreatePen(PS_SOLID, 1, RGB(0x81, 0x81, 0x81));
                     HPEN hOldPen = (HPEN)SelectObject(memDC, hBorderPen);
                     HBRUSH hOldBrush = (HBRUSH)SelectObject(memDC, GetStockObject(NULL_BRUSH));
@@ -115,7 +109,6 @@ void PaintDirectory(HWND hwnd, HDC hdc)
                     SelectObject(memDC, hOldBrush);
                     DeleteObject(hBorderPen);
 
-                    // 3. Чёрные углы
                     SetPixel(memDC, selRect.left, selRect.top, RGB(0, 0, 0));
                     SetPixel(memDC, selRect.right - 1, selRect.bottom - 1, RGB(0, 0, 0));
                 } else {
@@ -135,7 +128,6 @@ void PaintDirectory(HWND hwnd, HDC hdc)
             int y = row * rowHeight;
             const auto& file = files[index];
 
-            // 1. Формируем отдельно имя файла (выровненное до 14 символов) и строку метаданных
             wstring name = ToUpperStr(file.name);
 
             wchar_t nameCol[32];
@@ -162,7 +154,6 @@ void PaintDirectory(HWND hwnd, HDC hdc)
 
             SetTextColor(memDC, GetSysColor(COLOR_WINDOWTEXT));
 
-            // 2. Рисуем имя файла жирным шрифтом и вычисляем его ширину в пикселях
             SelectObject(memDC, boldFont);
             int nameLen = (int)wcslen(nameCol);
             TextOutW(memDC, 8, y, nameCol, nameLen);
@@ -170,7 +161,6 @@ void PaintDirectory(HWND hwnd, HDC hdc)
             SIZE szName = {};
             GetTextExtentPoint32W(memDC, nameCol, nameLen, &szName);
 
-            // 3. Рисуем информацию обычным шрифтом сразу после имени файла
             SelectObject(memDC, font);
             TextOutW(memDC, 8 + szName.cx, y, infoCol, (int)wcslen(infoCol));
 
@@ -202,17 +192,14 @@ void PaintDirectory(HWND hwnd, HDC hdc)
         }
     }
 
-    // 2. Копируем готовый кадр из памяти на экран за один проход
     BitBlt(hdc, 0, 0, width, height, memDC, 0, 0, SRCCOPY);
 
-    // В конце PaintDirectory (Interface.cpp):
     static int prevColWidth = 0;
     if (colWidth != prevColWidth) {
         prevColWidth = colWidth;
         detectFileOver(hwnd);
     }
 
-    // 3. Освобождаем ресурсы
     DeleteObject(hBorderPen);
     DeleteObject(hSelBrush);
     SelectObject(memDC, oldFont);
@@ -283,7 +270,6 @@ void PaintDriveIcon(HDC hdc, int x, int y, wchar_t driveLetter, bool bSelected)
     int totalHeight = iconHeight + (padding * 2);
     RECT rectTotal = { x, y, x + totalWidth, y + totalHeight };
 
-    // Текст и иконка обычным системным цветом
     SetTextColor(hdc, fg);
     TextOutW(hdc, x + padding, y + padding, szDrive, 1);
 
@@ -303,9 +289,9 @@ void PaintDriveIcon(HDC hdc, int x, int y, wchar_t driveLetter, bool bSelected)
     RECT rectLatch = { latchX, latchY, latchX + latchW, latchY + latchH };
     FillRect(hdc, &rectLatch, hFgBrush);
 
-    // Выбранный диск — инвертируем всю область
-    if (bSelected)
+    if (bSelected) {
         InvertRect(hdc, &rectTotal);
+    }
 
     SetTextColor(hdc, oldTextColor);
     SetBkMode(hdc, oldBkMode);
@@ -315,12 +301,6 @@ void PaintDriveIcon(HDC hdc, int x, int y, wchar_t driveLetter, bool bSelected)
     DeleteObject(hFgBrush);
 }
 
-// Переводит Y-координату клика мыши (в клиентских координатах окна) в индекс
-
-// элемента списка files. Возвращает -1, если клик пришёлся мимо списка.
-
-// Преобразует координаты клика (x, y) в индекс элемента в files.
-// Возвращает -1, если клик мимо строки.
 int GetFileIndex(int x, int y) {
     if (y < 0) return -1;
 
@@ -337,9 +317,9 @@ int GetFileIndex(int x, int y) {
         index = (scrollPos + col) * visibleRows + row;
     }
     else {
-        // В режиме Details (Long) всегда 1 столбец на всю ширину окна
+
         if (x < 6 || x > colWidth + 10) return -1;
-        index = scrollPos + row; // + (scrollPos / rowHeight), если скролл будет построчным
+        index = scrollPos + row; // + (scrollPos / rowHeight)
     }
 
     if (index < 0 || index >= (int)files.size()) return -1;
@@ -347,7 +327,7 @@ int GetFileIndex(int x, int y) {
 }
 
 void PaintPath(HWND hwnd, HDC hdc) {
-    SetRectEmpty(&g_pathRect);        // чтобы не остался старый прямоугольник
+    SetRectEmpty(&g_pathRect);
     if (dirPath.empty())
         return;
 
@@ -364,7 +344,6 @@ void PaintPath(HWND hwnd, HDC hdc) {
         rootPath, volumeName, ARRAYSIZE(volumeName),
         NULL, NULL, NULL, NULL, 0);
 
-    // Часть 1: "C:МЕТКА " (не кликабельная)
     wstring prefix = wstring(1, currentDrive) + L":";
     if (success && volumeName[0]) {
         for (wchar_t* p = volumeName; *p; ++p)
@@ -373,7 +352,6 @@ void PaintPath(HWND hwnd, HDC hdc) {
     }
     prefix += L" ";
 
-    // Часть 2: "\WIN386" (кликабельная)
     wstring relPath = dirPath;
     if (relPath.length() >= 2 && relPath[1] == L':')
         relPath = relPath.substr(2);
@@ -381,7 +359,6 @@ void PaintPath(HWND hwnd, HDC hdc) {
         ch = towupper(ch);
 
     if (partialView && !currentFilter.empty() && currentFilter != L"*.*") {
-        // Добавляем слэш, если путь не корневой ("\")
         if (relPath.empty() || relPath.back() != L'\\') {
             relPath += L"\\";
         }
@@ -404,7 +381,7 @@ void PaintPath(HWND hwnd, HDC hdc) {
     TextOutW(hdc, 0, y, prefix.c_str(), (int)prefix.length());
     TextOutW(hdc, pathX, y, relPath.c_str(), (int)relPath.length());
 
-    if (g_pathPressed) {              // инверсия: чёрный фон, белый текст
+    if (g_pathPressed) {
         InvertRect(hdc, &g_pathRect);
     }
 
@@ -417,7 +394,6 @@ static void InvalidatePathRect(HWND hwnd) {
     InvalidateRect(hwnd, &r, TRUE);
 }
 
-// true: нажатие пришлось на путь и обработано
 bool PathMouseDown(HWND hwnd, int x, int y) {
     POINT pt = { x, y };
     if (IsRectEmpty(&g_pathRect) || !PtInRect(&g_pathRect, pt))
@@ -436,7 +412,7 @@ bool PathMouseMove(HWND hwnd, int x, int y) {
 
     POINT pt = { x, y };
     bool inside = PtInRect(&g_pathRect, pt) != FALSE;
-    if (inside != g_pathPressed) {    // курсор ушёл с пути или вернулся
+    if (inside != g_pathPressed) {
         g_pathPressed = inside;
         InvalidatePathRect(hwnd);
     }
@@ -444,29 +420,31 @@ bool PathMouseMove(HWND hwnd, int x, int y) {
 }
 
 bool PathMouseUp(HWND hwnd, int x, int y) {
-    if (!g_pathTracking)
+    if (!g_pathTracking) {
         return false;
+    }
 
-    bool press = g_pathPressed;        // отпустили над путём?
+    bool press = g_pathPressed; 
     g_pathTracking = false;
     g_pathPressed = false;
     ReleaseCapture();
 
     InvalidatePathRect(hwnd);
-    UpdateWindow(hwnd);               // снять подсветку до открытия диалога
+    UpdateWindow(hwnd);
 
-    if (press)                         // то же самое, что выбор Special → Change Directory...
-    SendMessageW(
-        GetParent(hwnd),
-        WM_COMMAND,
-        MAKEWPARAM(CHDIR, 0),
-        0
-    );
+    if (press) {
+        SendMessageW(
+            GetParent(hwnd),
+            WM_COMMAND,
+            MAKEWPARAM(CHDIR, 0),
+            0
+        );
+    }
 
     return true;
 }
 
-void PathCaptureLost(HWND hwnd) {     // захват отобрали (Alt+Tab, всплывшее окно)
+void PathCaptureLost(HWND hwnd) {
     if (g_pathTracking) {
         g_pathTracking = false;
         g_pathPressed = false;

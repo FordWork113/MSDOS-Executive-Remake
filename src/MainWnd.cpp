@@ -59,7 +59,7 @@ LRESULT CALLBACK GetManagerWnd(HWND hWnd, UINT message, WPARAM wParam, LPARAM lP
     }
 
     case WM_ERASEBKGND:
-        return 1; // Сообщаем системе, что фон мы закрашиваем сами в WM_PAINT
+        return 1;
 
     case WM_HSCROLL:
         if (viewMode == 0) {
@@ -79,7 +79,6 @@ LRESULT CALLBACK GetManagerWnd(HWND hWnd, UINT message, WPARAM wParam, LPARAM lP
         int barType = (viewMode == 0) ? SB_HORZ : SB_VERT;
         UINT scrollMsg = (viewMode == 0) ? WM_HSCROLL : WM_VSCROLL;
 
-        // Прокручиваем на 1 столбец или 3 строки за один щелчок колеса
         int steps = (viewMode == 0) ? 1 : 3;
         WPARAM dir = (zDelta > 0) ? SB_LINELEFT : SB_LINERIGHT;
 
@@ -197,10 +196,7 @@ void ResizeWnd(HWND hParent)
     }
 }
 
-// Исправленная функция управления скроллбарами
 void showShBar(HWND hWnd, int mode) {
-    // SB_HORZ = 0 (горизонтальный - для Short mode с колонками)
-    // SB_VERT = 1 (вертикальный - для Long mode со списком)
     if (mode == 0) {
         ShowScrollBar(hWnd, SB_HORZ, TRUE);
         ShowScrollBar(hWnd, SB_VERT, FALSE);
@@ -217,7 +213,7 @@ void SetViewMode(int mode)
 
     if (hFileMGRWnd && IsWindow(hFileMGRWnd)) {
         detectFileOver(hFileMGRWnd);
-        InvalidateRect(hFileMGRWnd, NULL, FALSE); // Перерисовываем без мерцания
+        InvalidateRect(hFileMGRWnd, NULL, FALSE);
     }
 }
 
@@ -342,18 +338,18 @@ LRESULT CALLBACK GetPathWnd(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPara
         return 0;
     }
 
-    case WM_LBUTTONDOWN:                 // один клик
+    case WM_LBUTTONDOWN:
     {
         int x = GET_X_LPARAM(lParam);
         int y = GET_Y_LPARAM(lParam);
 
-        if (PathMouseDown(hWnd, x, y))        // клик по пути перехватываем первым
+        if (PathMouseDown(hWnd, x, y))
             return 0;
 
         return 0;
     }
 
-    case WM_LBUTTONDBLCLK:               // двойной клик
+    case WM_LBUTTONDBLCLK:
     {
         int x = GET_X_LPARAM(lParam);
         int y = GET_Y_LPARAM(lParam);
@@ -595,10 +591,9 @@ bool detectFileOver(HWND hWnd) {
     bool isOverflow = false;
 
     if (viewMode == 0) {
-        // Short mode: прокрутка по горизонтали (по колонкам)
         int safeColWidth = (colWidth > 0) ? colWidth : 106;
         int visibleColsCount = max(1, (rc.right - 8) / safeColWidth);
-        int totalCols = (totalFiles + rows - 1) / rows; // Сколько всего колонок занимают файлы
+        int totalCols = (totalFiles + rows - 1) / rows;
 
         int maxScrollPos = max(0, totalCols - visibleColsCount);
         if (scrollPos > maxScrollPos) scrollPos = maxScrollPos;
@@ -615,20 +610,19 @@ bool detectFileOver(HWND hWnd) {
             si.nMin = 0;
             si.nMax = max(0, totalCols - 1);
             si.nPage = visibleColsCount;
-            si.nPos = scrollPos; // Текущая позиция в колонках (или скорректируйте под вашу логику)
-            SetScrollInfo(hWnd, SB_HORZ, &si, TRUE); // TRUE заставляет перерисовать ползунок
+            si.nPos = scrollPos;
+            SetScrollInfo(hWnd, SB_HORZ, &si, TRUE);
             printf("FILES OVER SCREEN\n");
         } else {
             scrollPos = 0;
             ShowScrollBar(hWnd, SB_BOTH, FALSE);
         }
     } else {
-        // Long mode: прокрутка по вертикали (по строкам)
         isOverflow = (totalFiles > rows);
 
         int safeColWidth = (colWidth > 0) ? colWidth : 106;
         int visibleColsCount = max(1, (rc.right - 8) / safeColWidth);
-        int totalCols = (totalFiles + rows - 1) / rows; // Сколько всего колонок занимают файлы
+        int totalCols = (totalFiles + rows - 1) / rows;
         int maxScrollPos = max(0, totalCols - visibleColsCount);
         if (scrollPos > maxScrollPos) scrollPos = maxScrollPos;
 
@@ -651,13 +645,11 @@ bool detectFileOver(HWND hWnd) {
         }
     }
 
-    // Принудительно перерисовываем неклиентскую область (рамку и скроллбары)
     RedrawWindow(hWnd, NULL, NULL, RDW_FRAME | RDW_INVALIDATE | RDW_UPDATENOW);
 
     return isOverflow;
 }
 
-// Вспомогательная функция обработки сообщений прокрутки (WM_HSCROLL / WM_VSCROLL)
 void HandleScroll(HWND hWnd, int barType, WPARAM wParam) {
     SCROLLINFO si = {};
     si.cbSize = sizeof(si);
@@ -669,32 +661,31 @@ void HandleScroll(HWND hWnd, int barType, WPARAM wParam) {
     int pos = si.nPos;
 
     switch (LOWORD(wParam)) {
-    case SB_LINELEFT:   // или SB_LINEUP (одно и то же значение 0)
+    case SB_LINELEFT:
         pos -= 1;
         break;
-    case SB_LINERIGHT:  // или SB_LINEDOWN (одно и то же значение 1)
+    case SB_LINERIGHT:
         pos += 1;
         break;
-    case SB_PAGELEFT:   // или SB_PAGEUP (2)
+    case SB_PAGELEFT:
         pos -= (int)si.nPage;
         break;
-    case SB_PAGERIGHT:  // или SB_PAGEDOWN (3)
+    case SB_PAGERIGHT:
         pos += (int)si.nPage;
         break;
-    case SB_THUMBTRACK: // Перетаскивание ползунка мышью в реальном времени
+    case SB_THUMBTRACK:
         pos = si.nTrackPos;
         break;
-    case SB_TOP:        // или SB_LEFT (6)
+    case SB_TOP:
         pos = si.nMin;
         break;
-    case SB_BOTTOM:     // или SB_RIGHT (7)
+    case SB_BOTTOM:
         pos = si.nMax;
         break;
     default:
         return;
     }
 
-    // Ограничиваем позицию так, чтобы последняя страница не уезжала за край
     int maxScrollPos = max(0, si.nMax - (int)si.nPage + 1);
     if (pos < si.nMin) pos = si.nMin;
     if (pos > maxScrollPos) pos = maxScrollPos;
@@ -705,6 +696,6 @@ void HandleScroll(HWND hWnd, int barType, WPARAM wParam) {
         SetScrollInfo(hWnd, barType, &si, TRUE);
 
         scrollPos = pos;
-        InvalidateRect(hWnd, NULL, FALSE); // Перерисовываем без мерцания
+        InvalidateRect(hWnd, NULL, FALSE);
     }
 }

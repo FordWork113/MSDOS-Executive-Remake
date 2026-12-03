@@ -98,15 +98,8 @@
     </ResourceCompile>
   </ItemGroup>
   <ItemGroup>
-    <Text Include="classes.txt" />
-    <Text Include="alpha2.txt" />
-    <Text Include="log.txt" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Include="README.md" />
-    <None Include="LICENSE" />
-  </ItemGroup>
-  <ItemGroup>
-    <Manifest Include="app.manifest" />
+    <Manifest Include="MSDOS.manifest">
+      <Filter>Файлы ресурсов</Filter>
+    </Manifest>
   </ItemGroup>
 </Project>

@@ -9,9 +9,9 @@ using namespace std;
 struct FileEntry {
     wstring  name;
     bool     directory;
-    wstring  ext;        // расширение без точки ("txt"), у папок пустое
-    uint64_t size;       // размер в байтах, у папок 0
-    uint64_t lastWrite;  // FILETIME как 64-битное число (удобно сравнивать)
+    wstring  ext;
+    uint64_t size;
+    uint64_t lastWrite;
 };
 
 enum SortMode {
@@ -36,6 +36,7 @@ void ReadDirectory();
 void GetDIRPath();
 bool ChangeDIR(HWND hwnd, const wstring& path);
 bool MakeDirectory(LPCTSTR DirName);
+
 // File op
 void RunFunc(HWND hwndDlg, int idControl, bool min);
 bool RenameOp(const wstring& oldName, const wstring& newName, HWND hWnd);

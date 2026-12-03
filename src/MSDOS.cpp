@@ -1,6 +1,3 @@
-// Main class
-// Создан 09/09/2026
-
 #include <stdio.h>
 #include <windowsx.h>
 
@@ -352,10 +349,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
         }
 
     case WM_DEVICECHANGE:
-        // DBT_DEVICEARRIVAL (0x8000) или DBT_DEVICEREMOVECOMPLETE (0x8004)
         if (wParam == 0x8000 || wParam == 0x8004) {
             if (CheckDrives(hWnd)) {
-                // Если текущий диск был извлечён и больше недоступен — переключаемся на системный C:
                 if (!dirPath.empty() && GetFileAttributesW(dirPath.c_str()) == INVALID_FILE_ATTRIBUTES) {
                     SetCurrentDirectoryW(L"C:\\");
                     update(hWnd);
@@ -411,7 +406,7 @@ void InitConsole(HWND hWnd) {
         FILE* pCout;
         freopen_s(&pCout, "CONOUT$", "w", stdout);
 
-        SetConsoleTitleW(L"Dev Console");
+        SetConsoleTitleW(L"Debug Console");
 
         FILE* pCerr;
         freopen_s(&pCerr, "CONOUT$", "w", stderr);

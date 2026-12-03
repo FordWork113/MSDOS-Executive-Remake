@@ -1,5 +1,3 @@
-// GetDrive, SetVolumeName, HandleDriveClick, FormatDrive
-
 #include <Shlobj.h>
 #include <windows.h>
 #include <stdio.h>
@@ -35,40 +33,32 @@ static bool ChangeDrive(HWND hWnd, wchar_t drive)
         wchar_t msg[64];
         swprintf_s(msg, L"Cannot read from drive %c:", drive);
 
-        // владелец hWnd: сообщение поверх главного окна
-        if (MessageDefault(msg, MB_RETRYCANCEL, MB_ICONERROR, L"System Error", hWnd) != IDRETRY)
-            return false;                 // Cancel (или закрытие окна): отказываемся
-        // IDRETRY: цикл повторяет попытку
+        if (MessageDefault(msg, MB_RETRYCANCEL, MB_ICONERROR, L"System Error", hWnd) != IDRETRY) {
+            return false;
+        }
     }
+
     return true;
 }
 
-// Предполагаем, что у вас уже есть что-то вроде:
-// extern int  g_nDriveCount;          // сколько дисков нарисовали
-// extern char g_szDrives[];           // массив букв 'A','B','C'...
-// или просто используем стандартный способ перечисления дисков
-
 void HandleDriveClick(HWND hWnd, int x, int y)
 {
-    // Панель дисков рисуется начиная с y = 4
-    // Высота одного элемента ≈ 20 (iconHeight 16 + padding*2)
     const int PANEL_TOP = 4;
-    const int PANEL_HEIGHT = 22;   // небольшой запас
+    const int PANEL_HEIGHT = 22;
 
-    if (y < PANEL_TOP || y > PANEL_TOP + PANEL_HEIGHT)
-        return;   // клик не по панели дисков
+    if (y < PANEL_TOP || y > PANEL_TOP + PANEL_HEIGHT) {
+        return;
+    }
 
-    // Если список дисков ещё не получен
-    if (dskList.empty())
+    if (dskList.empty()) {
         GetDrive();
+    }
 
-    // Те же константы, что использует PaintDrive / PaintDriveIcon
     const int startX = 7;
     const int spacing = 12;
-    const int iconWidth = 40;   // из PaintDriveIcon
+    const int iconWidth = 40;
     const int padding = 2;
 
-    // Нам нужен HDC, чтобы измерить ширину буквы так же, как при отрисовке
     HDC hdc = GetDC(hWnd);
     HFONT hFont = (HFONT)GetStockObject(SYSTEM_FONT);
     HFONT hOldFont = (HFONT)SelectObject(hdc, hFont);
@@ -78,40 +68,34 @@ void HandleDriveClick(HWND hWnd, int x, int y)
 
     for (wchar_t driveLetter : dskList)
     {
-        // Ширина буквы
         wchar_t szDrive[2] = { driveLetter, L'\0' };
         SIZE textSize = {};
         GetTextExtentPoint32W(hdc, szDrive, 1, &textSize);
 
-        // Полная ширина элемента (точно как в PaintDriveIcon + PaintDrive)
         // totalWidth = textSize.cx + iconWidth + (padding * 3)
         int itemWidth = textSize.cx + iconWidth + (padding * 3);
 
-        // Проверяем, попал ли клик в этот элемент
         if (x >= curX && x < curX + itemWidth)
         {
             clickedDrive = driveLetter;
             break;
         }
 
-        // Переходим к следующему диску (как в PaintDrive)
         curX += itemWidth + spacing;
     }
 
     SelectObject(hdc, hOldFont);
     ReleaseDC(hWnd, hdc);
 
-    // Не попали ни в один диск
-    if (clickedDrive == L'\0')
+    if (clickedDrive == L'\0') {
         return;
+    }
 
-    // Формируем путь "X:\"
     wchar_t newPath[4] = { clickedDrive, L':', L'\\', L'\0' };
 
-    // Меняем текущий диск
     if (ChangeDrive(hWnd, clickedDrive))
     {
-        GetDrive();          // обновить dskList (на всякий случай)
+        GetDrive();
         update(GetParent(hWnd));
 
         printf("Drive select\n");
@@ -204,31 +188,28 @@ int CalcDiskBarWidth(HWND hWnd) {
     SelectObject(hdc, hOldFont);
     ReleaseDC(hWnd, hdc);
 
-    // Убираем лишний spacing после последнего диска и оставляем небольшой правый отступ
     int totalWidth = (dskList.empty()) ? 60 : (curX - spacing + startX);
     return totalWidth;
 }
 
-// Проверка появления или извлечения дисков
 bool CheckDrives(HWND hParent) {
-    DWORD currentMask = GetLogicalDrives();
-    if (currentMask == lastDrive) {
-        return false; // Состав дисков не изменился
+    DWORD current = GetLogicalDrives();
+    if (current == lastDrive) {
+        return false;
     }
 
-    DWORD addedDrives = currentMask & ~lastDrive;
-    GetDrive(); // Обновляем dskList и lastDriveMask
+    DWORD addedDrives = current & ~lastDrive;
+    GetDrive();
 
     if (hParent && IsWindow(hParent)) {
-        ResizeWnd(hParent); // Пересчитываем ширину DiskBar и сдвигаем PathBar
+        ResizeWnd(hParent);
     }
 
-    // Если появился новый диск — уведомляем (опционально) и обновляем интерфейс
     if (addedDrives != 0) {
         for (int i = 0; i < 26; i++) {
             if (addedDrives & (1 << i)) {
-                wchar_t newDriveLetter = (wchar_t)(L'A' + i);
-                printf("New drive detected: %c:\\\n", (char)newDriveLetter);
+                wchar_t newDrive = (wchar_t)(L'A' + i);
+                printf("New drive detected: %c:\\\n", (char)newDrive);
             }
         }
     }

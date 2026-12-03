@@ -52,16 +52,7 @@
     <ResourceCompile Include="MSDOS.RC" />
   </ItemGroup>
   <ItemGroup>
-    <Text Include="alpha2.txt" />
-    <Text Include="classes.txt" />
-    <Text Include="log.txt" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Include="LICENSE" />
-    <None Include="README.md" />
-  </ItemGroup>
-  <ItemGroup>
-    <Manifest Include="app.manifest" />
+    <Manifest Include="MSDOS.manifest" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>

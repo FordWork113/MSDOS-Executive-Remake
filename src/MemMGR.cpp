@@ -1,24 +1,17 @@
-// MEMORY MANAGER
-// 
-// Класс для вычислений памяти. 
-//
-// Создан 19/09/2026
-
 #include "framework.h"
 
 #include "FileMGR.h"
 
-// Функция вычисляющая свободного места на текущем диске
 bool GetDriveFreeMEM(LPCWSTR szDrivePath, wchar_t* szOutBuffer, size_t bufferSize) {
     ULARGE_INTEGER free;
     ULARGE_INTEGER totalMem;
     ULARGE_INTEGER totalFree;
 
     BOOL DriveMEM = GetDiskFreeSpaceExW(
-        szDrivePath,                  // Путь к диску (например, L"C:\\")
-        &free,  // Доступно пользователю
-        &totalMem,          // Общий объем диска
-        &totalFree     // Всего свободного места
+        szDrivePath,
+        &free,
+        &totalMem,
+        &totalFree
     );
 
     if (DriveMEM) {
@@ -31,7 +24,6 @@ bool GetDriveFreeMEM(LPCWSTR szDrivePath, wchar_t* szOutBuffer, size_t bufferSiz
     return false;
 }
 
-// Функция вычисляющая объём свободной оп памяти
 bool GetRAMFreeMEM(wchar_t* szOutBuffer, size_t bufferSize) {
     MEMORYSTATUSEX memStatus;
     memStatus.dwLength = sizeof(memStatus);
@@ -46,7 +38,6 @@ bool GetRAMFreeMEM(wchar_t* szOutBuffer, size_t bufferSize) {
     return false;
 }
 
-// Эта функция будет нужна для вычисления размеров файла
 bool GetFileSize(const wstring& file, uint64_t* size)
 {
     if (file.empty() || !size) {

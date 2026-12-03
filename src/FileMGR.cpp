@@ -1,6 +1,3 @@
-// FILE MANAGER
-// Создан 15.09.2026
-
 #include <windows.h>
 #include <shlwapi.h>
 #include <vector>
@@ -18,9 +15,9 @@ using namespace std;
 
 SortMode currentSort = S_NAME;
 
-vector<FileEntry> files;      // отфильтрованный список — именно он рисуется на экране
-vector<FileEntry> allFiles;   // полный список файлов текущей папки, без фильтра
-wstring currentFilter = L"*.*"; // текущая маска фильтра ("*.*" = показывать всё)
+vector<FileEntry> files;
+vector<FileEntry> allFiles;
+wstring currentFilter = L"*.*";
 wstring dirPath;
 
 int selectedIndex = -1;
@@ -32,7 +29,6 @@ bool FindFile(const wstring& file);
 void FindWnd(HWND hWnd, const wstring& entry);
 bool CheckDirectory(const wstring& path);
 
-// Имя выбранного файла (пустая строка, если ничего не выбрано)
 static wstring SelectedName()
 {
     if (selectedIndex >= 0 && selectedIndex < (int)files.size())
@@ -40,7 +36,6 @@ static wstring SelectedName()
     return L"";
 }
 
-// Выбирает файл по имени; если его нет в списке, выбирается первый элемент
 static void SelectByName(const wstring& name)
 {
     selectedIndex = -1;
@@ -91,12 +86,12 @@ static wstring GetExtension(const wstring& name)
 
 void ReadDirectory()
 {
-    wstring prevDir = dirPath;        // папка до чтения
-    wstring prevName = SelectedName(); // выбранный файл до чтения
+    wstring prevDir = dirPath;
+    wstring prevName = SelectedName();
 
     files.clear();
     allFiles.clear();
-    selectedIndex = -1;                // если каталог не прочитается, выбора нет
+    selectedIndex = -1;
 
     GetDIRPath();
 
@@ -108,7 +103,6 @@ void ReadDirectory()
     }
 
     do {
-        // Пропускаем "." и ".."
         if (wcscmp(data.cFileName, L".") == 0 ||
             wcscmp(data.cFileName, L"..") == 0)
             continue;
@@ -117,16 +111,13 @@ void ReadDirectory()
         entry.name = data.cFileName;
         entry.directory = (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
 
-        // расширение
         size_t dot = entry.name.find_last_of(L'.');
         entry.ext = (!entry.directory && dot != wstring::npos && dot > 0)
             ? entry.name.substr(dot + 1)
             : L"";
 
-        // размер
         entry.size = ((uint64_t)data.nFileSizeHigh << 32) | data.nFileSizeLow;
 
-        // дата изменения (FILETIME → 64-бит)
         ULARGE_INTEGER ul;
         ul.LowPart = data.ftLastWriteTime.dwLowDateTime;
         ul.HighPart = data.ftLastWriteTime.dwHighDateTime;
@@ -143,7 +134,6 @@ void ReadDirectory()
             return a.directory > b.directory; // true (папка) идёт раньше false (файл)
         }
 
-        // Сравнение без учёта регистра, чтобы "Apple" и "apple" не разъезжались
         wstring nameA = a.name, nameB = b.name;
         for (auto& ch : nameA) ch = towlower(ch);
         for (auto& ch : nameB) ch = towlower(ch);
@@ -187,8 +177,6 @@ bool MatchesFilter(const wstring& fileName, const wstring& filterMask)
     return false;
 }
 
-// Применяет currentFilter к allFiles и формирует files — список, который реально рисуется.
-// Папки всегда проходят фильтр (стандартное поведение файловых менеджеров вроде NC/FAR).
 void ApplyFilter()
 {
     files.clear();
@@ -201,8 +189,6 @@ void ApplyFilter()
     }
 }
 
-// Устанавливает новую маску фильтра (например, L"*.txt" или L"*.exe;*.bat")
-// и сразу пересчитывает отображаемый список files из уже прочитанного allFiles.
 void SetFileFilter(const wstring& filterMask)
 {
     wstring keep = SelectedName();
@@ -214,7 +200,6 @@ void SetFileFilter(const wstring& filterMask)
     SelectByName(keep);
 }
 
-// Сбрасывает фильтр — показываются все файлы и папки
 void ResetFileFilter()
 {
     SetFileFilter(L"*.*");
@@ -230,46 +215,41 @@ bool MakeDirectory(LPCTSTR DirName) {
     return false;
 }
 
-// File operations
-
-
 void RunFunc(HWND hwndDlg, int idControl, bool min) {
-    wchar_t szBuffer[1024] = {};      // с запасом: имя + аргументы
+    wchar_t szBuffer[1024] = {};
     UINT uLen = GetDlgItemTextW(hwndDlg, idControl, szBuffer, ARRAYSIZE(szBuffer));
     if (uLen == 0) return;
 
-    PathRemoveBlanksW(szBuffer);      // пробелы по краям
-    if (!szBuffer[0]) return;
+    PathRemoveBlanksW(szBuffer);
+    if (!szBuffer[0]) {
+        return;
+    }
 
     wchar_t file[1024];
     LPCWSTR args = nullptr;
 
     if (PathFileExistsW(szBuffer)) {
-        // Вся строка — существующий файл (в том числе путь с пробелами без кавычек)
         wcscpy_s(file, szBuffer);
-    }
-    else {
-        // Иначе делим на "программа" и "аргументы"
+    } else {
         wcscpy_s(file, szBuffer);
-        PathRemoveArgsW(file);        // убирает аргументы из file
-        PathUnquoteSpacesW(file);     // снимает кавычки: "C:\A B\x.exe" -> C:\A B\x.exe
+        PathRemoveArgsW(file);
+        PathUnquoteSpacesW(file);
 
-        args = PathGetArgsW(szBuffer);        // указатель на аргументы внутри строки
-        if (args && !*args) args = nullptr;   // аргументов нет
+        args = PathGetArgsW(szBuffer);
+        if (args && !*args) args = nullptr;
     }
 
     HINSTANCE hRun = ShellExecuteW(
-        hwndDlg,                                  // родительское окно
-        L"open",                                  // операция
-        file,                                     // программа или документ
-        args,                                     // аргументы
-        dirPath.empty() ? nullptr : dirPath.c_str(),   // рабочая папка запускаемой программы
+        hwndDlg,
+        L"open",
+        file,
+        args,
+        dirPath.empty() ? nullptr : dirPath.c_str(),
         min ? SW_SHOWMINNOACTIVE : SW_SHOWNORMAL
     );
 
     //wstring fileStr(file);
 
-    // ShellExecute при успехе возвращает значение > 32
     if ((INT_PTR)hRun <= 32) {
         MessageDefaultRes(ECANTRUN, MB_OK, MB_ICONWARNING, nullptr, file, hwndDlg);
     } else {
@@ -311,7 +291,6 @@ bool DeleteOp(const wstring& fileEntiry, HWND hWnd) {
             return false;
         }
 
-        // Удаляем пустую папку
         if (RemoveDirectoryW(fileEntiry.c_str())) {
             printf("Delete directory\n");
             return true;
@@ -332,14 +311,13 @@ bool DeleteOp(const wstring& fileEntiry, HWND hWnd) {
 bool CopyOp(const wchar_t* source, const wchar_t* dest, HWND hWnd)
 {
 
-    if (!source || !source[0] || !dest || !dest[0])
+    if (!source || !source[0] || !dest || !dest[0]) {
         return false;
-
+    }
     wchar_t sourceFull[MAX_PATH] = {};
     wchar_t destFull[MAX_PATH] = {};
     wchar_t fileName[MAX_PATH] = {};
 
-    // Получаем полный путь к исходному файлу
     DWORD len = GetFullPathNameW(
         source,
         ARRAYSIZE(sourceFull),
@@ -347,10 +325,10 @@ bool CopyOp(const wchar_t* source, const wchar_t* dest, HWND hWnd)
         nullptr
     );
 
-    if (len == 0 || len >= ARRAYSIZE(sourceFull))
+    if (len == 0 || len >= ARRAYSIZE(sourceFull)) {
         return false;
+    }
 
-    // Проверяем, что источник существует и является файлом
     DWORD attributes = GetFileAttributesW(sourceFull);
 
     if (attributes == INVALID_FILE_ATTRIBUTES ||
@@ -360,17 +338,16 @@ bool CopyOp(const wchar_t* source, const wchar_t* dest, HWND hWnd)
         return false;
     }
 
-    // Извлекаем имя файла из исходного пути
     const wchar_t* name = wcsrchr(sourceFull, L'\\');
 
-    if (name)
+    if (name) {
         name++;
-    else
+    } else {
         name = sourceFull;
+    }
 
     wcscpy_s(fileName, name);
 
-    // Получаем полный путь назначения
     len = GetFullPathNameW(
         dest,
         ARRAYSIZE(destFull),
@@ -378,10 +355,10 @@ bool CopyOp(const wchar_t* source, const wchar_t* dest, HWND hWnd)
         nullptr
     );
 
-    if (len == 0 || len >= ARRAYSIZE(destFull))
+    if (len == 0 || len >= ARRAYSIZE(destFull)) {
         return false;
+    }
 
-    // Если назначение — папка, добавляем к ней имя исходного файла
     DWORD destAttributes = GetFileAttributesW(destFull);
 
     if (destAttributes != INVALID_FILE_ATTRIBUTES &&
@@ -395,7 +372,6 @@ bool CopyOp(const wchar_t* source, const wchar_t* dest, HWND hWnd)
         wcscat_s(destFull, fileName);
     }
 
-    // Запрещаем копирование файла самого в себя
     if (CompareStringOrdinal(
         sourceFull, -1,
         destFull, -1,
@@ -404,16 +380,12 @@ bool CopyOp(const wchar_t* source, const wchar_t* dest, HWND hWnd)
         return false;
     }
 
-    // TRUE — не перезаписывать существующий файл
     return CopyFileW(sourceFull, destFull, FALSE) != FALSE;
 }
 
-// Выделяет элемент по индексу (или снимает выделение, если index == -1)
-// и просит окно перерисоваться.
-
 void SelectFile(HWND hWnd, int index) {
     if (index == selectedIndex) {
-        return; // ничего не изменилось — лишняя перерисовка не нужна
+        return;
     }
 
     selectedIndex = index;
@@ -427,7 +399,7 @@ void SelectFile(HWND hWnd, int index) {
 void HandleFileListClick(HWND hWnd, int x, int y) {
     int index = GetFileIndex(x, y);
     if (index < 0) {
-        return;                // мимо списка: оставляем последний выбранный файл
+        return;
     }
 
     SelectFile(hWnd, index);
@@ -441,37 +413,33 @@ void HandleFileClick(HWND hWnd, int x, int y)
 
     const FileEntry& entry = files[index];
 
-    // Папка → заходим
     if (entry.directory)
     {
         if (ChangeDIR(hWnd, entry.name))
         {
             update(hWnd);
             printf("Dir changed\n");
-        }
-        else
-        {
+        } else {
             MessageDefaultRes(ECHDIR, MB_OK, MB_ICONWARNING, nullptr, entry.name.c_str());
         }
+
         return;
     }
 
-    // Файл → запускаем
     wstring fullPath = dirPath;
     if (!fullPath.empty() && fullPath.back() != L'\\')
         fullPath += L'\\';
     fullPath += entry.name;
 
     HINSTANCE hRun = ShellExecuteW(
-        hWnd,                   // родительское окно
-        L"open",                // операция
-        fullPath.c_str(),       // файл
-        NULL,                   // параметры
-        NULL,                   // рабочая папка (текущая)
-        SW_SHOWNORMAL           // показать нормально
+        hWnd,
+        L"open",
+        fullPath.c_str(),
+        NULL,
+        NULL,
+        SW_SHOWNORMAL
     );
 
-    // ShellExecute возвращает значение > 32 при успехе
     if ((INT_PTR)hRun <= 32) {
        MessageDefaultRes(ECANTRUN, MB_OK, MB_ICONWARNING, nullptr, entry.name.c_str(), hWnd);
     } else {
@@ -532,44 +500,41 @@ wstring GetFileInfoString() {
     return GetFileInfo(files[selectedIndex].name);
 }
 
-// Вставляет имя выбранного файла в поле ввода диалога и выделяет его текст
 wstring FillSelectedName(HWND hDlg, int idControl)
 {
-    if (selectedIndex < 0 || selectedIndex >= (int)files.size())
+    if (selectedIndex < 0 || selectedIndex >= (int)files.size()) {
         return L"";
+    }
 
-    wstring name = files[selectedIndex].name;     // копия, список files не портим
-    for (auto& ch : name)
+    wstring name = files[selectedIndex].name;
+    for (auto& ch : name) {
         ch = towupper(ch);
+    }
 
     SetDlgItemTextW(hDlg, idControl, name.c_str());
     return name;
 }
 
 void SelectedNameDlg(HWND hDlg, int idControl) {
-    SendDlgItemMessageW(hDlg, idControl, EM_SETSEL, 0, -1);   // выделить, чтобы набор заменял имя
+    SendDlgItemMessageW(hDlg, idControl, EM_SETSEL, 0, -1);
 }
 
 bool IsValidFilter(const wchar_t* mask) {
     if (!mask || mask[0] == L'\0') {
-        return false; // Пустая строка
+        return false;
     }
 
     int dotCount = 0;
     const wchar_t* invalidChars = L";, /\\:<>|\"";
 
     for (const wchar_t* p = mask; *p != L'\0'; ++p) {
-        // Запрещаем пробелы, разделители нескольких масок (;, ) и недопустимые символы путей
         if (wcschr(invalidChars, *p) != nullptr) {
             return false;
-        }
-        if (*p == L'.') {
+        } if (*p == L'.') {
             dotCount++;
         }
     }
 
-    // Должна быть ровно одна точка, и она не может быть первым или последним символом
-    // (соответствует шаблону "*.*", где есть часть до точки и расширение после)
     size_t len = wcslen(mask);
     if (dotCount != 1 || mask[0] == L'.' || mask[len - 1] == L'.') {
         return false;
@@ -628,7 +593,6 @@ bool CheckDirectory(const wstring& path)
     return isEmpty;
 }
 
-// Сравнение без учёта регистра
 static int CompareNoCase(const wstring& a, const wstring& b)
 {
     return CompareStringOrdinal(
@@ -639,7 +603,6 @@ static int CompareNoCase(const wstring& a, const wstring& b)
 
 static bool FileCompare(const FileEntry& a, const FileEntry& b)
 {
-    // Папки всегда выше файлов
     if (a.directory != b.directory)
         return a.directory > b.directory;
 
@@ -647,12 +610,12 @@ static bool FileCompare(const FileEntry& a, const FileEntry& b)
     {
     case S_DATE:
         if (a.lastWrite != b.lastWrite)
-            return a.lastWrite > b.lastWrite;   // новые сверху
+            return a.lastWrite > b.lastWrite;
         break;
 
     case S_SIZE:
         if (!a.directory && a.size != b.size)
-            return a.size > b.size;             // большие сверху
+            return a.size > b.size;
         break;
 
     case S_KIND:
@@ -668,7 +631,6 @@ static bool FileCompare(const FileEntry& a, const FileEntry& b)
         break;
     }
 
-    // При равенстве — по имени
     return CompareNoCase(a.name, b.name) < 0;
 }
 
