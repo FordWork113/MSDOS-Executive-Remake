@@ -441,6 +441,7 @@ void HandleFileClick(HWND hWnd, int x, int y)
     );
 
     if ((INT_PTR)hRun <= 32) {
+       ToUpperStr(entry.name);
        MessageDefaultRes(ECANTRUN, MB_OK, MB_ICONWARNING, nullptr, entry.name.c_str(), hWnd);
     } else {
        printf("File run\n");

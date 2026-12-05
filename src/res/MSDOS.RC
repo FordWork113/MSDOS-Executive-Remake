@@ -1,6 +1,6 @@
 #include "windows.h"
-#include "shstring.h"
-#include "shmenu.h"
+#include "../shstring.h"
+#include "../shmenu.h"
 
 1 RT_MANIFEST "MSDOS.manifest"
 
@@ -9,10 +9,8 @@ SHELLICON   icon  PRELOAD    "FLOPPY.ICO"
 STRINGTABLE     PRELOAD
 BEGIN
     MCOPYING,       "Copying %%"
-    /*MNEEDSYSDISK, "Please insert MS-DOS disk in drive %%"*/
     MRENAMING,      "Renaming %%"
     MDELETING,      "Deleting %%"
-    MPRINTING,      ""
     MMAKEDIR,       "Creating directory %%"
     ECANTFIND, "Cannot find %%"
     /*EWRITING, "Cannot write to drive %%" */
@@ -20,7 +18,7 @@ BEGIN
     EDIRNOTEMPTY, "%% directory is not empty."
     EDIRISCUR,      "Cannot delete the current directory."
     ECANTDEL,       "Cannot delete %%"
-    /*ECANTPRINT, "Cannot print"*/
+    ECANTPRINT, "Cannot print"
     ECOPYTOSAME,    "Cannot copy file to itself."
     /*ECREATE, "Cannot create %%"
     EDISKFULL, "Not enough disk space to copy %%"
@@ -41,17 +39,12 @@ BEGIN
     EVOLSET,        "Cannot set volume name."
     ECHDIR,         "Cannot change directory to %%"
     ECREATEDIR,     "Cannot create directory."
-    /*ENOFILES, "%% has no files in it."
-    ECANTSYS,       "Cannot put MS-DOS system on the diskette."*/
+    /*ENOFILES, "%% has no files in it."*/
     ECANTFORMAT,    "Cannot format diskette."
     /*MRIGHTDISKS, "Please check that the disks are setup for this operation."
     EMEMPRINT,      "Not enough memory to print."
     EDISKPRINT,     "Not enough disk space to print.
-    MSTRINGINSERT, "%%"
-    ENOCONCOPY,     "Cannot copy from CON."
-    MYES,           "yes"*/   /* for checking MinimizeMSDos= in win.ini */
-    /*MNO, "no"
-    EWRONGWINVER,   "A newer version of Windows is required to run %%"*/
+    ENOCONCOPY,     "Cannot copy from CON."*/
 
     DLICENSE,     "Licensed under the %% License."
     DVERSION,     "Version %%"
@@ -163,10 +156,10 @@ FORMATD DIALOG 25, 25, 140, 60
 STYLE  WS_POPUP | WS_DLGFRAME
 BEGIN
     CTEXT        "Select drive to format", 20, 20, 10, 100, 8
-    AUTORADIOBUTTON  "&A",        8,     28, 22, 20, 12, WS_GROUP | WS_TABSTOP
+    /*AUTORADIOBUTTON  "&A", 8, 28, 22, 20, 12, WS_GROUP | WS_TABSTOP
     AUTORADIOBUTTON  "&B", 9, 52, 22, 20, 12,
     AUTORADIOBUTTON  "&C",       10,     76, 22, 20, 12,
-    AUTORADIOBUTTON  "&D",       11,    100, 22, 20, 12,
+    AUTORADIOBUTTON  "&D",       11,    100, 22, 20, 12,*/
     DEFPUSHBUTTON  "OK",       IDOK,       24, 40, 32, 14, WS_GROUP | WS_TABSTOP
     PUSHBUTTON  "Cancel",   IDCANCEL,   84, 40, 32, 14, WS_GROUP | WS_TABSTOP
 END

@@ -153,6 +153,12 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
             printf("run default user\n");
         }
 
+        if (!CheckPrinter()) {
+           menuItem(hWnd, FPRINT, FALSE);
+        } else {
+           menuItem(hWnd, FPRINT, TRUE);
+        }
+
         SetFocus(hFileMGRWnd);
 
         return 0;
@@ -226,6 +232,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
                 checkMenuItem(hWnd, SPROGRAM, false);
                 checkMenuItem(hWnd, SPARTIAL, false);
 
+                programView = false;
                 partialView = false;
                 ResetFileFilter();
                 update(hWnd);
@@ -236,6 +243,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
                 checkMenuItem(hWnd, SPROGRAM, true);
                 checkMenuItem(hWnd, SPARTIAL, false);
 
+                programView = true;
                 partialView = false;
                 SetFileFilter(L"*.exe;*.com;*.bat;*.cmd;*.pif;*.lnk");
                 update(hWnd);
@@ -249,7 +257,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
                     checkMenuItem(hWnd, SPARTIAL, true);
                 }
 
-                partialView = true;
+                //partialView = true;
                 DialogBox(hInst, MAKEINTRESOURCE(SPARTIAL), hWnd, PartialDlgProc);
                 break;
 
@@ -352,8 +360,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
         if (wParam == 0x8000 || wParam == 0x8004) {
             if (CheckDrives(hWnd)) {
                 if (!dirPath.empty() && GetFileAttributesW(dirPath.c_str()) == INVALID_FILE_ATTRIBUTES) {
-                    SetCurrentDirectoryW(L"C:\\");
-                    update(hWnd);
+                   SetCurrentDirectoryW(L"C:\\");
+                   update(hWnd);
                 }
             }
         }
@@ -417,7 +425,7 @@ void InitConsole(HWND hWnd) {
 
 void setVersion() {
     verBuild = L"2.11";
-    devStage = L"(Beta 03.12.26)";
+    devStage = L"(Beta 05.12.26)";
 }
 
 void SetLICENSE() {

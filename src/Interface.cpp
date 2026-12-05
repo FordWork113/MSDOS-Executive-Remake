@@ -451,3 +451,35 @@ void PathCaptureLost(HWND hwnd) {
         InvalidatePathRect(hwnd);
     }
 }
+
+void GenerateDiskForm(HWND hWnd, LPCWSTR disk, int id, int x, bool start) {
+    RECT rcDl = { x, 22, x + 20, 22 + 12 };
+    MapDialogRect(hWnd, &rcDl);
+
+    wchar_t label[4] = { L'&', disk[0], L'\0' };
+
+    DWORD style = WS_VISIBLE | WS_CHILD | BS_AUTORADIOBUTTON;
+    if (start) {
+        style |= WS_GROUP | WS_TABSTOP;
+    }
+
+    HWND hRadio = CreateWindowExW(
+        0,
+        L"Button",
+        label,
+        style,
+        rcDl.left,
+        rcDl.top,
+        rcDl.right - rcDl.left,
+        rcDl.bottom - rcDl.top,
+        hWnd,
+        (HMENU)(INT_PTR)id,
+        GetModuleHandle(NULL),
+        NULL
+    );
+
+    HFONT hDlgFont = (HFONT)SendMessageW(hWnd, WM_GETFONT, 0, 0);
+    if (hRadio && hDlgFont) {
+        SendMessageW(hRadio, WM_SETFONT, (WPARAM)hDlgFont, TRUE);
+    }
+}

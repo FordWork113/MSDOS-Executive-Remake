@@ -511,17 +511,6 @@ void checkMenuItem(HWND hwnd, UINT item, bool stat)
 }
 
 void menu(HWND hwnd) {
-    if (!debugMode) {
-        // File
-        menuItem(hwnd, FPRINT, FALSE);
-
-        // View
-        menuItem(hwnd, SPROGRAM, FALSE);
-
-        // Spec
-        menuItem(hwnd, FORMAT, FALSE);
-    }
-
     checkMenuItem(hwnd, SSHORT, TRUE);
     checkMenuItem(hwnd, SALL, TRUE);
     checkMenuItem(hwnd, SNAME, TRUE);

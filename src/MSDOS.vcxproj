@@ -54,6 +54,9 @@
   <ItemGroup>
     <ResourceCompile Include="res\MSDOS.RC" />
   </ItemGroup>
+  <ItemGroup>
+    <Text Include="..\beta2.txt" />
+  </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>

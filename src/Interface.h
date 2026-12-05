@@ -16,3 +16,4 @@ bool PathMouseDown(HWND hwnd, int x, int y);
 bool PathMouseMove(HWND hwnd, int x, int y);
 bool PathMouseUp(HWND hwnd, int x, int y);
 void PathCaptureLost(HWND hwnd);
+void GenerateDiskForm(HWND hWnd, LPCWSTR disk, int id, int x, bool start);

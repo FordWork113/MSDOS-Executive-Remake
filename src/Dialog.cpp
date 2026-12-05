@@ -4,9 +4,12 @@
 #include "DIALOG.H"
 #include "FileMGR.h"
 #include "shstring.h"
+#include "Print.h"
 
 #include "MsgHandler.h"
 
+bool minShell;
+bool programView;
 bool partialView;
 
 INT_PTR CALLBACK AboutDlgProc(HWND, UINT, WPARAM, LPARAM);
@@ -62,16 +65,21 @@ INT_PTR CALLBACK RunDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM lPara
     {
     case WM_INITDIALOG:
         FillSelectedName(hDlg, 4);
+        CheckDlgButton(hDlg, 12, minShell ? BST_CHECKED : BST_UNCHECKED);
         return (INT_PTR)TRUE;
 
     case WM_COMMAND:
-        BOOL bMinimizeShell = (IsDlgButtonChecked(hDlg, 12) == BST_CHECKED);
+
+        if (LOWORD(wParam) == 12 && HIWORD(wParam) == BN_CLICKED) {
+            minShell = (IsDlgButtonChecked(hDlg, 12) == BST_CHECKED);
+            return (INT_PTR)TRUE;
+        }
 
         if (LOWORD(wParam) == IDOK) {
            EnableWindow(GetDlgItem(hDlg, IDOK), FALSE);
            UpdateWindow(hDlg);
 
-           if (bMinimizeShell) {
+           if (minShell) {
                HWND hMain = GetParent(hDlg);
                if (hMain) {
                   ShowWindow(hMain, SW_MINIMIZE);
@@ -204,6 +212,7 @@ INT_PTR CALLBACK PrintDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM lPa
     switch (message)
     {
     case WM_INITDIALOG:
+        FillSelectedName(hDlg, 4);
         return (INT_PTR)TRUE;
 
     case WM_COMMAND:
@@ -211,6 +220,10 @@ INT_PTR CALLBACK PrintDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM lPa
             wchar_t file[MAX_PATH] = { 0 };
             GetDlgItemTextW(hDlg, 4, file, MAX_PATH);
             HWND hParent = GetParent(hDlg);
+            EnableWindow(GetDlgItem(hDlg, IDOK), FALSE);
+            UpdateWindow(hDlg);
+
+            PrintOp(hDlg, 4);
 
             EndDialog(hDlg, IDOK);
             return (INT_PTR)TRUE;
@@ -270,7 +283,7 @@ INT_PTR CALLBACK PartialDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM l
     switch (message)
     {
     case WM_INITDIALOG:
-        if (currentFilter != L"*.*" && currentFilter != L"*.exe;*.com;*.bat;*.cmd;*.pif;.lnk") {
+        if (currentFilter != L"*.*" && !programView) {
             SetDlgItemTextW(hDlg, 4, currentFilter.c_str());
         }
 
@@ -288,9 +301,10 @@ INT_PTR CALLBACK PartialDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM l
             HWND hParent = GetParent(hDlg);
 
             if (IsValidFilter(format)) {
+                programView = false;
+                partialView = true;
                 SetFileFilter(format);
                 update(hParent);
-                partialView = true;
             } else {
                 MessageDefault(L"Incorrect file format.", MB_OK, MB_ICONWARNING, L"MS-DOS", hDlg);
             }
@@ -387,21 +401,101 @@ INT_PTR CALLBACK ChangeDirDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM
     return (INT_PTR)FALSE;
 }
 
+
 INT_PTR CALLBACK FormatDriveDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) {
     UNREFERENCED_PARAMETER(lParam);
+
+    constexpr int id = 100;
+
     switch (message)
     {
-    case WM_INITDIALOG:
-        return (INT_PTR)TRUE;
+    case WM_INITDIALOG: {
 
-    case WM_COMMAND:
-        BOOL DISKA = (IsDlgButtonChecked(hDlg, 8) == BST_CHECKED);
-        BOOL DISKB = (IsDlgButtonChecked(hDlg, 9) == BST_CHECKED);
-        BOOL DISKC = (IsDlgButtonChecked(hDlg, 10) == BST_CHECKED);
-        BOOL DISKD = (IsDlgButtonChecked(hDlg, 11) == BST_CHECKED);
+        DWORD drv = GetLogicalDrives();
+        int x = 20;
+        const int letter = 24;
+        int dlgWidth = 140;
+        int firstID = 0;
+        int count = 0;
+
+        if (drv == 0) {
+            //return 1;
+            EndDialog(hDlg, IDCANCEL);
+            return (INT_PTR)TRUE;
+        }
+
+        if (count > 4) {
+            dlgWidth = 140 + (count - 4) * letter;
+            RECT rcExt = { 0, 0, dlgWidth - 140, 0 };
+            MapDialogRect(hDlg, &rcExt);
+            int extPx = rcExt.right;
+
+            RECT rcWnd;
+            GetWindowRect(hDlg, &rcWnd);
+            SetWindowPos(hDlg, NULL, 0, 0,
+                (rcWnd.right - rcWnd.left) + extPx,
+                rcWnd.bottom - rcWnd.top,
+                SWP_NOMOVE | SWP_NOZORDER);
+
+            // Сдвигаем заголовок и кнопки OK / Cancel на половину добавленной ширины
+            int shiftControls[] = { 20, IDOK, IDCANCEL };
+            for (int ctrl : shiftControls) {
+                HWND hCtrl = GetDlgItem(hDlg, ctrl);
+                if (hCtrl) {
+                    RECT rcCtrl;
+                    GetWindowRect(hCtrl, &rcCtrl);
+                    MapWindowPoints(HWND_DESKTOP, hDlg, (LPPOINT)&rcCtrl, 2);
+                    SetWindowPos(hCtrl, NULL, rcCtrl.left + extPx / 2, rcCtrl.top,
+                        0, 0, SWP_NOSIZE | SWP_NOZORDER);
+                }
+            }
+        }
+
+
+        //int groupWidth = (count - 1) * letter + x;
+        //int dlgX = (dlgWidth - groupWidth) / 2;
+
+        for (int i = 0; i < 26; i++) {
+            if (drv & (1 << i)) {
+                wstring drive(1, L'A' + i);
+                int ctrlID = id + i;
+                bool start = (firstID == 0);
+
+                if (firstID == 0) {
+                    firstID = ctrlID;
+                }
+
+                GenerateDiskForm(hDlg, drive.c_str(), ctrlID, x, start);
+
+                x += letter; // dlgx
+                count++;
+            }
+        }
+
+        if (firstID != 0) {
+            CheckDlgButton(hDlg, firstID, BST_CHECKED);
+        }
+
+        return (INT_PTR)TRUE;
+    }
+
+    case WM_COMMAND: {
 
         if (LOWORD(wParam) == IDOK)
         {
+            int driveIndex = -1;
+            for (int i = 0; i < 26; i++) {
+                if (IsDlgButtonChecked(hDlg, id + i) == BST_CHECKED) {
+                    driveIndex = i;
+                    break;
+                }
+            }
+
+            if (driveIndex == -1) {
+                printf("Drive index error\n");
+                MessageDefaultRes(ECANTFORMAT, MB_OK, MB_ICONWARNING, nullptr, nullptr, hDlg);
+                return (INT_PTR)TRUE;
+            }
 
             EnableWindow(GetDlgItem(hDlg, IDOK), FALSE);
             UpdateWindow(hDlg);
@@ -409,29 +503,10 @@ INT_PTR CALLBACK FormatDriveDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPAR
             HWND hParent = GetParent(hDlg);
 
             if (RunAdmin()) {
-                if (DISKA) {
-                    printf("SELECTED DISK A");
-                    update(hParent);
-                    FormatDrive(hDlg, 0);
-                }
-                else if (DISKB) {
-                    printf("SELECTED DISK B");
-                    update(hParent);
-                    FormatDrive(hDlg, 1);
-                }
-                else if (DISKC) {
-                    printf("SELECTED DISK C");
-                    update(hParent);
-                    FormatDrive(hDlg, 2);
-                }
-                else if (DISKD) {
-                    printf("SELECTED DISK D");
-                    update(hParent);
-                    FormatDrive(hDlg, 3);
-                }
-                else {
-                    MessageDefaultRes(ECANTFORMAT, MB_OK, MB_ICONWARNING, nullptr, nullptr, hDlg);
-                }
+                wchar_t driveLetter = (wchar_t)(L'A' + driveIndex);
+                wprintf(L"SELECTED DISK: %c: (driveIndex = %d)\n", driveLetter, driveIndex);
+                FormatDrive(hDlg, driveIndex);
+                update(hParent);
             } else {
                 adminSystemError(hDlg);
             }
@@ -445,6 +520,8 @@ INT_PTR CALLBACK FormatDriveDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPAR
 
         break;
     }
+    }
+
     return (INT_PTR)FALSE;
 }
 

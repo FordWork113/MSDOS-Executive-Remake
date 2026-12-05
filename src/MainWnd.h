@@ -4,7 +4,9 @@
 #include "MSDOS.h"
 
 extern int viewMode;
+extern bool minShell;
 extern bool partialView;
+extern bool programView;
 
 using namespace std;
 

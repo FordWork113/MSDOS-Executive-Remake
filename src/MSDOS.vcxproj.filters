@@ -102,4 +102,7 @@
       <Filter>Файлы ресурсов</Filter>
     </ResourceCompile>
   </ItemGroup>
+  <ItemGroup>
+    <Text Include="..\beta2.txt" />
+  </ItemGroup>
 </Project>
