@@ -7,6 +7,9 @@
 #include "MsgHandler.h"
 #include "DriveMGR.h"
 
+const int startX = 7;
+const int spacing = 12;
+
 wstring dskList;
 wchar_t selectedDrive = L'\0';
 static DWORD lastDrive = 0;
@@ -26,18 +29,28 @@ wstring GetDrive() {
 
 static bool ChangeDrive(HWND hWnd, wchar_t drive)
 {
+    if (drive < L'A' || drive > L'Z') {
+        return false;
+    }
+
     wchar_t path[4] = { drive, L':', L'\\', L'\0' };
+    wchar_t driveStr[3] = { drive, L':', L'\0' };
 
     while (!SetCurrentDirectoryW(path))
     {
-        wchar_t msg[64];
-        swprintf_s(msg, L"Cannot read from drive %c:", drive);
+        int result = MessageDefaultRes(
+            EREADDRIVE,
+            MB_RETRYCANCEL,
+            MB_ICONERROR,
+            nullptr,
+            driveStr,
+            hWnd
+        );
 
-        if (MessageDefault(msg, MB_RETRYCANCEL, MB_ICONERROR, L"System Error", hWnd) != IDRETRY) {
+        if (result != IDRETRY) {
             return false;
         }
     }
-
     return true;
 }
 
@@ -97,8 +110,6 @@ void HandleDriveClick(HWND hWnd, int x, int y)
     {
         GetDrive();
         update(GetParent(hWnd));
-
-        printf("Drive select\n");
     }
 
     update(hWnd);
@@ -111,11 +122,9 @@ bool SetVolumeName(const wchar_t* drive, const wchar_t* name) {
 
     if (!SetVolumeLabelW(drive, name))
     {
-        printf("Cannot rename volume!\n");
         return false;
     }
 
-    printf("Volume renamed\n");
     return true;
 }
 
@@ -157,8 +166,47 @@ bool GetVolumeName(HWND hDlg, int idControl)
 
 bool FormatDrive(HWND HWnd, int drive) {
     SHFormatDrive(HWnd, drive, SHFMT_ID_DEFAULT, SHFMT_OPT_FULL);
-    printf("Lets format drive\n");
     return true;
+}
+
+int CalcDiskBarHeight(HWND hWnd, int h)
+{
+    if (dskList.empty()) {
+        GetDrive();
+    }
+
+    if (h <= 0) {
+        h = 100;
+    }
+
+    HDC hdc = GetDC(hWnd);
+    HFONT hFont = (HFONT)GetStockObject(SYSTEM_FONT);
+    HFONT hOldFont = (HFONT)SelectObject(hdc, hFont);
+
+    const int startY = 4;
+    const int lineHeight = 22;
+
+    int curX = startX;
+    int curY = startY;
+
+    for (wchar_t driveLetter : dskList) {
+        wchar_t szDrive[2] = { driveLetter, L'\0' };
+        SIZE textSize = {};
+        GetTextExtentPoint32W(hdc, szDrive, 1, &textSize);
+
+        int itemWidth = textSize.cx + 40 + (2 * 3);
+        if (curX > startX && (curX + itemWidth) > h) {
+            curX = startX;
+            curY += lineHeight;
+        }
+
+        curX += itemWidth + spacing;
+    }
+
+    SelectObject(hdc, hOldFont);
+    ReleaseDC(hWnd, hdc);
+
+    return curY + lineHeight + 2;
 }
 
 int CalcDiskBarWidth(HWND hWnd) {
@@ -166,8 +214,6 @@ int CalcDiskBarWidth(HWND hWnd) {
         GetDrive();
     }
 
-    const int startX = 7;
-    const int spacing = 12;
     const int iconWidth = 40;
     const int padding = 2;
 
@@ -198,8 +244,14 @@ bool CheckDrives(HWND hParent) {
         return false;
     }
 
+    lastDrive = current;
+
     DWORD addedDrives = current & ~lastDrive;
     GetDrive();
+
+    /*if (hDiskWnd && IsWindow(hDiskWnd)) {
+       UpdateDriveBar(hDiskWnd);
+    }*/
 
     if (hParent && IsWindow(hParent)) {
         ResizeWnd(hParent);
@@ -209,7 +261,7 @@ bool CheckDrives(HWND hParent) {
         for (int i = 0; i < 26; i++) {
             if (addedDrives & (1 << i)) {
                 wchar_t newDrive = (wchar_t)(L'A' + i);
-                printf("New drive detected: %c:\\\n", (char)newDrive);
+                DBG_PRINT("Drive detected: %c:\\\n", (char)newDrive);
             }
         }
     }

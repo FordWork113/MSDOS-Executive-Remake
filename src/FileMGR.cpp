@@ -17,6 +17,7 @@ SortMode currentSort = S_NAME;
 
 vector<FileEntry> files;
 vector<FileEntry> allFiles;
+vector<bool> selectedFiles;
 wstring currentFilter = L"*.*";
 wstring dirPath;
 
@@ -29,10 +30,14 @@ bool FindFile(const wstring& file);
 void FindWnd(HWND hWnd, const wstring& entry);
 bool CheckDirectory(const wstring& path);
 
+void SelectTest(int index, bool clearPrevious);
+
 static wstring SelectedName()
 {
-    if (selectedIndex >= 0 && selectedIndex < (int)files.size())
+    if (selectedIndex >= 0 && selectedIndex < (int)files.size()) {
         return files[selectedIndex].name;
+    }
+
     return L"";
 }
 
@@ -49,8 +54,9 @@ static void SelectByName(const wstring& name)
         }
     }
 
-    if (selectedIndex < 0 && !files.empty())
+    if (selectedIndex < 0 && !files.empty()) {
         selectedIndex = 0;
+    }
 }
 
 void GetDIRPath()
@@ -62,10 +68,11 @@ void GetDIRPath()
         buffer
     );
 
-    if (len > 0 && len < MAX_PATH)
+    if (len > 0 && len < MAX_PATH) {
         dirPath = buffer;
-    else
+    } else {
         dirPath = L"";
+    }
 }
 
 bool ChangeDIR(HWND hWnd, const wstring& path)
@@ -208,7 +215,6 @@ void ResetFileFilter()
 
 bool MakeDirectory(LPCTSTR DirName) {
     if (CreateDirectory(DirName, NULL)) {
-        printf("Make dir\n");
         return true;
     }
 
@@ -252,8 +258,6 @@ void RunFunc(HWND hwndDlg, int idControl, bool min) {
 
     if ((INT_PTR)hRun <= 32) {
         MessageDefaultRes(ECANTRUN, MB_OK, MB_ICONWARNING, nullptr, file, hwndDlg);
-    } else {
-        printf("File run\n");
     }
 
     EndDialog(hwndDlg, IDOK);
@@ -270,7 +274,6 @@ bool RenameOp(const wstring& oldName, const wstring& newName, HWND hWnd) {
     }
 
     if (MoveFileW(oldName.c_str(), newName.c_str())) {
-        printf("Rename file\n");
         return true;
     } else {
         MessageDefaultRes(ERENAMING, MB_OK, MB_ICONWARNING, nullptr, oldName.c_str(), hWnd);
@@ -292,13 +295,13 @@ bool DeleteOp(const wstring& fileEntiry, HWND hWnd) {
         }
 
         if (RemoveDirectoryW(fileEntiry.c_str())) {
-            printf("Delete directory\n");
+            DBG_PRINT("Delete directory\n");
             return true;
         }
     }
 
     if (DeleteFileW(fileEntiry.c_str())) {
-       printf("Delete file\n");
+       DBG_PRINT("Delete file\n");
        return true;
     } else {
        MessageDefaultRes(ECANTDEL, MB_OK, MB_ICONWARNING, nullptr, fileEntiry.c_str(), hWnd);
@@ -380,6 +383,11 @@ bool CopyOp(const wchar_t* source, const wchar_t* dest, HWND hWnd)
         return false;
     }
 
+    /*if (!FindFile(source)) {
+        FindWnd(hWnd, source);
+        return false;
+    }*/
+
     return CopyFileW(sourceFull, destFull, FALSE) != FALSE;
 }
 
@@ -392,7 +400,6 @@ void SelectFile(HWND hWnd, int index) {
 
     if (hWnd != NULL) {
         InvalidateRect(hWnd, NULL, TRUE);
-        printf("File selected\n");
     }
 }
 
@@ -403,6 +410,8 @@ void HandleFileListClick(HWND hWnd, int x, int y) {
     }
 
     SelectFile(hWnd, index);
+    //SelectTest(index, true);
+    DBG_PRINT("File selected\n");
 }
 
 void HandleFileClick(HWND hWnd, int x, int y)
@@ -412,15 +421,15 @@ void HandleFileClick(HWND hWnd, int x, int y)
         return;
 
     const FileEntry& entry = files[index];
+    wstring name = ToUpperStr(entry.name);
 
     if (entry.directory)
     {
         if (ChangeDIR(hWnd, entry.name))
         {
             update(hWnd);
-            printf("Dir changed\n");
         } else {
-            MessageDefaultRes(ECHDIR, MB_OK, MB_ICONWARNING, nullptr, entry.name.c_str());
+            MessageDefaultRes(ECHDIR, MB_OK, MB_ICONWARNING, nullptr, name.c_str());
         }
 
         return;
@@ -441,10 +450,7 @@ void HandleFileClick(HWND hWnd, int x, int y)
     );
 
     if ((INT_PTR)hRun <= 32) {
-       ToUpperStr(entry.name);
-       MessageDefaultRes(ECANTRUN, MB_OK, MB_ICONWARNING, nullptr, entry.name.c_str(), hWnd);
-    } else {
-       printf("File run\n");
+       MessageDefaultRes(ECANTRUN, MB_OK, MB_ICONWARNING, nullptr, name.c_str(), hWnd);
     }
 }
 
@@ -654,4 +660,35 @@ void SetSortMode(HWND hWnd, SortMode mode)
 
     if (hWnd)
         InvalidateRect(hWnd, NULL, TRUE);
+}
+
+void SelectTest(int index, bool clearPrevious)
+{
+    int total = (int)files.size();
+    if (total <= 0) {
+        selectedFiles.clear();
+        selectedIndex = -1;
+        return;
+    }
+
+    if ((int)selectedFiles.size() != total) {
+        selectedFiles.assign(total, false);
+    }
+
+    if (index < 0 || index >= total) {
+        return;
+    }
+
+    if (clearPrevious) {
+        fill(selectedFiles.begin(), selectedFiles.end(), false);
+        selectedFiles[index] = true;
+    } else {
+        selectedFiles[index] = !selectedFiles[index];
+    }
+
+    selectedIndex = index;
+
+    if (hFileMGRWnd && IsWindow(hFileMGRWnd)) {
+        InvalidateRect(hFileMGRWnd, NULL, FALSE);
+    }
 }

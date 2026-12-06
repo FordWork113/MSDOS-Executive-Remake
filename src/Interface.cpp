@@ -17,6 +17,45 @@ static RECT g_pathRect = {};
 static bool g_pathTracking = false; 
 static bool g_pathPressed = false;
 
+void SelectPaint(HWND hwnd, HDC hdc, const RECT& rc, int x, int y)
+{
+    if (!hdc) {
+       return;
+    }
+
+    RECT selRect = {};
+    if (viewMode == 0) {
+        selRect = { x - 2, y, x + colWidth - 4, y + rowHeight };
+    } else {
+        selRect = { x, y, 434, y + rowHeight };
+    }
+
+    if (selRect.left < 0)          selRect.left = 0;
+    if (selRect.right > rc.right)   selRect.right = rc.right;
+    if (selRect.top < 0)          selRect.top = 0;
+    if (selRect.bottom > rc.bottom) selRect.bottom = rc.bottom;
+
+    if (selRect.right <= selRect.left || selRect.bottom <= selRect.top) {
+        return;
+    }
+
+    InvertRect(hdc, &selRect);
+
+    HPEN hBorderPen = CreatePen(PS_SOLID, 1, RGB(0x81, 0x81, 0x81));
+    HPEN hOldPen = (HPEN)SelectObject(hdc, hBorderPen);
+    HBRUSH hOldBrush = (HBRUSH)SelectObject(hdc, GetStockObject(NULL_BRUSH));
+
+    Rectangle(hdc, selRect.left, selRect.top, selRect.right, selRect.bottom);
+
+    SelectObject(hdc, hOldPen);
+    SelectObject(hdc, hOldBrush);
+    DeleteObject(hBorderPen);
+
+    SetPixel(hdc, selRect.left, selRect.top, RGB(0, 0, 0));
+    SetPixel(hdc, selRect.right - 1, selRect.bottom - 1, RGB(0, 0, 0));
+    UNREFERENCED_PARAMETER(hwnd);
+}
+
 void PaintDirectory(HWND hwnd, HDC hdc)
 {
     RECT rc;
@@ -81,36 +120,17 @@ void PaintDirectory(HWND hwnd, HDC hdc)
 
                 wstring FileName = ToUpperStr(file.name);
 
-                bool bSelected = (index == selectedIndex);
-
                 SetTextColor(memDC, GetSysColor(COLOR_WINDOWTEXT));
                 SelectObject(memDC, file.directory ? boldFont : font);
 
                 TextOutW(memDC, colX, y, FileName.c_str(), (int)FileName.length());
 
+                //bool bSelected = (index >= 0 && index < (int)selectedFiles.size()) && selectedFiles[index];
+                bool bSelected = (index == selectedIndex);
+
                 if (bSelected)
                 {
-                    RECT selRect = { colX - 2, y, colX + colWidth - 4, y + rowHeight };
-
-                    if (selRect.left < 0)          selRect.left = 0;
-                    if (selRect.right > rc.right)   selRect.right = rc.right;
-                    if (selRect.top < 0)          selRect.top = 0;
-                    if (selRect.bottom > rc.bottom)  selRect.bottom = rc.bottom;
-
-                    InvertRect(memDC, &selRect);
-
-                    HPEN hBorderPen = CreatePen(PS_SOLID, 1, RGB(0x81, 0x81, 0x81));
-                    HPEN hOldPen = (HPEN)SelectObject(memDC, hBorderPen);
-                    HBRUSH hOldBrush = (HBRUSH)SelectObject(memDC, GetStockObject(NULL_BRUSH));
-
-                    Rectangle(memDC, selRect.left, selRect.top, selRect.right, selRect.bottom);
-
-                    SelectObject(memDC, hOldPen);
-                    SelectObject(memDC, hOldBrush);
-                    DeleteObject(hBorderPen);
-
-                    SetPixel(memDC, selRect.left, selRect.top, RGB(0, 0, 0));
-                    SetPixel(memDC, selRect.right - 1, selRect.bottom - 1, RGB(0, 0, 0));
+                    SelectPaint(hwnd, memDC, rc, colX, y);
                 } else {
                     SetTextColor(memDC, clrNormText);
                 }
@@ -122,31 +142,55 @@ void PaintDirectory(HWND hwnd, HDC hdc)
         visibleCols = 1;
         colWidth = rc.right - 16;
 
-        for (int row = 0; row < visibleRows && row < totalFiles; ++row)
+        for (int row = 0; row < visibleRows; ++row)
         {
+            // maxScroll = max(0, totalFiles - visibleRows)
             int index = scrollPos + row;
+            if (index < 0) continue;
+            if (index >= totalFiles) break;
             int y = row * rowHeight;
             const auto& file = files[index];
 
-            wstring name = ToUpperStr(file.name);
+            wstring name = file.name;
+            wstring extension = L"";
 
-            wchar_t nameCol[32];
-            swprintf_s(nameCol, L"%-14s", name.c_str());
+            if (!file.directory)
+            {
+                size_t dot = file.name.find_last_of(L'.');
+                if (dot != wstring::npos && dot > 0)
+                {
+                    name = file.name.substr(0, dot);
+                    extension = file.name.substr(dot);
+                }
+            }
 
-            wchar_t infoCol[96];
+            name = ToUpperStr(name);
+            extension = ToUpperStr(extension);
+
+            /*if (name.length() > 7) {
+                name = name.substr(0, 6) + L"~1";
+            }
+
+            if (extension.length() > 8) {
+                extension = extension.substr(0, 8);
+            }*/
+
+            wchar_t nameCol[MAX_PATH];
+            swprintf_s(nameCol, L"%-10s", name.c_str());
+
+            wchar_t infoCol[MAX_PATH];
             if (file.directory)
             {
                 swprintf_s(infoCol, L"<DIR>");
-            }
-            else
-            {
+            } else {
                 uint64_t size = 0;
                 SYSTEMTIME date = {}, time = {};
                 GetFileSize(file.name, &size);
                 GetFileDate(file.name, &date);
                 GetFileTime(file.name, &time);
 
-                swprintf_s(infoCol, L"%7llu  %02d/%02d/%02d  %02d:%02d",
+                swprintf_s(infoCol, L"%-4s %7llu  %02d/%02d/%02d  %02d:%02d",
+                    extension.c_str(),
                     size,
                     date.wDay, date.wMonth, date.wYear % 100,
                     time.wHour, time.wMinute);
@@ -164,28 +208,12 @@ void PaintDirectory(HWND hwnd, HDC hdc)
             SelectObject(memDC, font);
             TextOutW(memDC, 8 + szName.cx, y, infoCol, (int)wcslen(infoCol));
 
+            //bool bSelected = (index >= 0 && index < (int)selectedFiles.size()) && selectedFiles[index];
             bool bSelected = (index == selectedIndex);
 
             if (bSelected)
             {
-                RECT selRect = { 6, y, 434, y + rowHeight };
-                if (selRect.top < 0) selRect.top = 0;
-
-                InvertRect(memDC, &selRect);
-
-                HPEN hBorderPen = CreatePen(PS_SOLID, 1, RGB(0x81, 0x81, 0x81));
-                HPEN hOldPen = (HPEN)SelectObject(memDC, hBorderPen);
-                HBRUSH hOldBrush = (HBRUSH)SelectObject(memDC, GetStockObject(NULL_BRUSH));
-
-                Rectangle(memDC, selRect.left, selRect.top, selRect.right, selRect.bottom);
-
-                SelectObject(memDC, hOldPen);
-                SelectObject(memDC, hOldBrush);
-                DeleteObject(hBorderPen);
-
-                SetPixel(memDC, selRect.left, selRect.top, RGB(0, 0, 0));
-                SetPixel(memDC, selRect.right - 1, selRect.bottom - 1, RGB(0, 0, 0));
-
+                SelectPaint(hwnd, memDC, rc, 6, y);
             } else {
                 SetTextColor(memDC, clrNormText);
             }
@@ -217,6 +245,10 @@ void PaintDrive(HWND hwnd, HDC hdc) {
         GetDrive();
     }
 
+    RECT rc = {};
+    GetClientRect(hwnd, &rc);
+    int maxWidth = (rc.right > 0) ? rc.right : 200;
+
     wchar_t currentDrive = L'\0';
     if (!dirPath.empty() && dirPath.length() >= 2 && dirPath[1] == L':') {
         currentDrive = towupper(dirPath[0]);
@@ -225,20 +257,26 @@ void PaintDrive(HWND hwnd, HDC hdc) {
     HFONT hFont = (HFONT)GetStockObject(SYSTEM_FONT);
     HFONT hOldFont = (HFONT)SelectObject(hdc, hFont);
 
-    driveSpaceX = 7;
+    const int startX = 7;
+    const int lineHeight = 22;
+    driveSpaceX = startX;
     int y = 4;
     int spacing = 12;
 
     for (wchar_t driveLetter : dskList) {
-        bool bSelected = (driveLetter == currentDrive);
-
-        PaintDriveIcon(hdc, driveSpaceX, y, driveLetter, bSelected);
-
         wchar_t szDrive[2] = { driveLetter, L'\0' };
-        SIZE textSize;
+        SIZE textSize = {};
         GetTextExtentPoint32W(hdc, szDrive, 1, &textSize);
 
-        int itemWidth = textSize.cx + 35 + (2 * 3);
+        int itemWidth = textSize.cx + 40 + (2 * 3);
+        if (driveSpaceX > startX && (driveSpaceX + itemWidth) > maxWidth) {
+            driveSpaceX = startX;
+            y += lineHeight;
+        }
+
+        bool bSelected = (driveLetter == currentDrive);
+        PaintDriveIcon(hdc, driveSpaceX, y, driveLetter, bSelected);
+
         driveSpaceX += itemWidth + spacing;
     }
 
@@ -328,14 +366,16 @@ int GetFileIndex(int x, int y) {
 
 void PaintPath(HWND hwnd, HDC hdc) {
     SetRectEmpty(&g_pathRect);
-    if (dirPath.empty())
+    if (dirPath.empty()) {
         return;
+    }
 
     wchar_t currentDrive = L'\0';
-    if (dirPath.length() >= 2 && dirPath[1] == L':')
+    if (dirPath.length() >= 2 && dirPath[1] == L':') {
         currentDrive = towupper(dirPath[0]);
+    }
 
-    HFONT hOldFont = (HFONT)SelectObject(hdc, GetStockObject(SYSTEM_FONT));
+    HFONT hFont = (HFONT)SelectObject(hdc, GetStockObject(SYSTEM_FONT));
 
     WCHAR volumeName[MAX_PATH] = { 0 };
     WCHAR rootPath[4] = { currentDrive, L':', L'\\', L'\0' };
@@ -350,13 +390,16 @@ void PaintPath(HWND hwnd, HDC hdc) {
             *p = towupper(*p);
         prefix += volumeName;
     }
+
     prefix += L" ";
 
     wstring relPath = dirPath;
-    if (relPath.length() >= 2 && relPath[1] == L':')
+    if (relPath.length() >= 2 && relPath[1] == L':') {
         relPath = relPath.substr(2);
-    for (auto& ch : relPath)
-        ch = towupper(ch);
+        for (auto& ch : relPath) {
+            ch = towupper(ch);
+        }
+    }
 
     if (partialView && !currentFilter.empty() && currentFilter != L"*.*") {
         if (relPath.empty() || relPath.back() != L'\\') {
@@ -385,7 +428,7 @@ void PaintPath(HWND hwnd, HDC hdc) {
         InvertRect(hdc, &g_pathRect);
     }
 
-    SelectObject(hdc, hOldFont);
+    SelectObject(hdc, hFont);
 }
 
 static void InvalidatePathRect(HWND hwnd) {

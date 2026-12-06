@@ -148,11 +148,18 @@ INT_PTR CALLBACK CopyDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM lPar
             UpdateWindow(hDlg);
 
             HWND hParent = GetParent(hDlg);
+            DWORD err = GetLastError();
 
             if (CopyOp(oldFile, newFile, hDlg)) {
-               update(hParent);
+                update(hParent);
+            } else if (err == ERROR_WRITE_FAULT) {
+                MessageDefaultRes(EWRITING, MB_OK, MB_ICONWARNING, nullptr, oldFile, hDlg);
+            } else if (err == ERROR_WRITE_PROTECT || err == ERROR_ACCESS_DENIED || err == ERROR_PATH_NOT_FOUND) {
+                MessageDefaultRes(ECREATE, MB_OK, MB_ICONWARNING, nullptr, oldFile, hDlg);
+            } else if(err == ERROR_DISK_FULL || err == ERROR_HANDLE_DISK_FULL) {
+                MessageDefaultRes(EDISKFULL, MB_OK, MB_ICONWARNING, nullptr, oldFile, hDlg);
             } else {
-               MessageDefaultRes(ECOPYTOSAME, MB_OK, MB_ICONWARNING, nullptr, nullptr, hDlg);
+                MessageDefaultRes(ECOPYTOSAME, MB_OK, MB_ICONWARNING, nullptr, nullptr, hDlg);
             }
 
             EndDialog(hDlg, IDOK);
@@ -306,7 +313,7 @@ INT_PTR CALLBACK PartialDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM l
                 SetFileFilter(format);
                 update(hParent);
             } else {
-                MessageDefault(L"Incorrect file format.", MB_OK, MB_ICONWARNING, L"MS-DOS", hDlg);
+                MessageDefaultRes(EFORMATN, MB_OK, MB_ICONWARNING, nullptr, nullptr, hDlg);
             }
 
             EndDialog(hDlg, IDOK);
@@ -437,7 +444,6 @@ INT_PTR CALLBACK FormatDriveDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPAR
                 rcWnd.bottom - rcWnd.top,
                 SWP_NOMOVE | SWP_NOZORDER);
 
-            // Сдвигаем заголовок и кнопки OK / Cancel на половину добавленной ширины
             int shiftControls[] = { 20, IDOK, IDCANCEL };
             for (int ctrl : shiftControls) {
                 HWND hCtrl = GetDlgItem(hDlg, ctrl);
@@ -492,7 +498,6 @@ INT_PTR CALLBACK FormatDriveDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPAR
             }
 
             if (driveIndex == -1) {
-                printf("Drive index error\n");
                 MessageDefaultRes(ECANTFORMAT, MB_OK, MB_ICONWARNING, nullptr, nullptr, hDlg);
                 return (INT_PTR)TRUE;
             }
@@ -503,9 +508,11 @@ INT_PTR CALLBACK FormatDriveDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPAR
             HWND hParent = GetParent(hDlg);
 
             if (RunAdmin()) {
-                wchar_t driveLetter = (wchar_t)(L'A' + driveIndex);
-                wprintf(L"SELECTED DISK: %c: (driveIndex = %d)\n", driveLetter, driveIndex);
-                FormatDrive(hDlg, driveIndex);
+
+                if(!FormatDrive(hDlg, driveIndex)) {
+                   MessageDefaultRes(ECANTFORMAT, MB_OK, MB_ICONWARNING, nullptr, nullptr, hDlg);
+                }
+
                 update(hParent);
             } else {
                 adminSystemError(hDlg);
@@ -554,8 +561,7 @@ INT_PTR CALLBACK SetLabelDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM 
                 rootPath[2] = L'\\';
                 rootPath[3] = L'\0';
             } else {
-                MessageBoxW(hDlg, L"Cannot determine current drive!", L"Error",
-                    MB_OK | MB_ICONERROR);
+                MessageDefaultRes(EVOLSET, MB_OK, MB_ICONWARNING, nullptr, nullptr, hDlg);
                 return (INT_PTR)TRUE;
             }
             

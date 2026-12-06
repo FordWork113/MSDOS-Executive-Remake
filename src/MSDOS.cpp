@@ -20,7 +20,6 @@ LRESULT CALLBACK    WndProc(HWND, UINT, WPARAM, LPARAM);
 
 using ExitWindowsDialog_t = HRESULT(WINAPI*)(HWND);
 
-bool debugMode;
 LPCWSTR verBuild;
 LPCWSTR devStage;
 LPCWSTR LICENSE;
@@ -29,6 +28,8 @@ int returnWnd;
 void InitConsole(HWND hWnd);
 bool EndSession();
 bool RunAdmin();
+/*void checkVC();
+bool checkFileVC(const wstring& dir, const wchar_t* name);*/
 
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     _In_opt_ HINSTANCE hPrevInstance,
@@ -38,9 +39,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     UNREFERENCED_PARAMETER(hPrevInstance);
     UNREFERENCED_PARAMETER(lpCmdLine);
 
-    SetViewMode(0);
+    //checkVC();
 
-    debugMode = false;
+    SetViewMode(0);
 
     setVersion();
     SetLICENSE();
@@ -127,9 +128,10 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
     switch (message) {
 
     case WM_CREATE:
-        if (debugMode) {
+
+        /*if (_DEBUG) {
             InitConsole(hWnd);
-        }
+        }*/
 
         GetDrive();
         ReadDirectory();
@@ -147,28 +149,30 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
         ShowDiskWnd(hWnd);
         ShowPathWnd(hWnd);
 
-        if (RunAdmin()) {
-            printf("run admin\n");
-        } else {
-            printf("run default user\n");
-        }
-
-        if (!CheckPrinter()) {
-           menuItem(hWnd, FPRINT, FALSE);
-        } else {
-           menuItem(hWnd, FPRINT, TRUE);
-        }
-
         SetFocus(hFileMGRWnd);
 
         return 0;
+
+    case WM_INITMENUPOPUP: {
+        BOOL sel = (selectedIndex >= 0) ? TRUE : FALSE;
+        menuItem(hWnd, MGETINFO, sel);
+        menuItem(hWnd, FPRINT, (CheckPrinter()) ? TRUE : FALSE);
+
+        if (partialView) {
+            checkMenuItem(hWnd, SALL, false);
+            checkMenuItem(hWnd, SPROGRAM, false);
+            checkMenuItem(hWnd, SPARTIAL, true);
+        }
+
+        return 0;
+        break;
+    }
 
     case WM_COMMAND: {
             int wmId = LOWORD(wParam);
             switch (wmId) {
 
             case SABOUT:
-                printf("about func\n");
                 DialogBox(hInst, MAKEINTRESOURCE(SABOUT), hWnd, AboutDlgProc);
                 break;
 
@@ -197,7 +201,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
                 break;
 
             case GETINFO:
-                printf("GetInfo func click\n");
                 ShowGetInfoWnd(hWnd);        
 
                 break;
@@ -210,20 +213,9 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
                 break;
 
             case SLONG:
-
-                returnWnd = MessageDefault(
-                    L"This view mode is unstable. Program may crash at any moment.",
-                    MB_YESNO,
-                    MB_ICONWARNING,
-                    L"MS-DOS",
-                    hWnd
-                );
-
-                if (returnWnd == IDYES) {
-                    checkMenuItem(hWnd, SSHORT, false);
-                    checkMenuItem(hWnd, SLONG, true);
-                    SetViewMode(1);
-                }
+                checkMenuItem(hWnd, SSHORT, false);
+                checkMenuItem(hWnd, SLONG, true);
+                SetViewMode(1);
 
                 break;
 
@@ -251,13 +243,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
                 break;
 
             case SPARTIAL:
-                if (partialView) {
-                    checkMenuItem(hWnd, SALL, false);
-                    checkMenuItem(hWnd, SPROGRAM, false);
-                    checkMenuItem(hWnd, SPARTIAL, true);
-                }
-
-                //partialView = true;
                 DialogBox(hInst, MAKEINTRESOURCE(SPARTIAL), hWnd, PartialDlgProc);
                 break;
 
@@ -329,43 +314,117 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
 
         case WM_KEYDOWN:
         {
+            bool shift = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
+
             switch (wParam)
             {
-            case VK_LEFT:
-                printf("Left\n");
-                break;
 
-            case VK_RIGHT:
-                printf("Right\n");
-                break;
+            case VK_LEFT: {
+                MoveSelection(-1, 0);
 
-            case VK_UP:
-                printf("Up\n");
-                break;
+                if (shift) {
+                    DBG_PRINT("KEY: SHIFT + LEFT\n");
+                } else {
+                    DBG_PRINT("KEY: LEFT\n");
+                }
 
-            case VK_DOWN:
-                printf("Down\n");
-                break;
-
-            case VK_SHIFT:
-                printf("Shift\n");
                 break;
             }
 
+            case VK_RIGHT: {
+                MoveSelection(1, 0);
+
+                if (shift) {
+                    DBG_PRINT("KEY: SHIFT + RIGHT\n");
+                } else {
+                    DBG_PRINT("KEY: RIGHT\n");
+                }
+
+                break;
+            }
+
+            case VK_UP: {
+                MoveSelection(0, -1);
+
+                if (shift) {
+                    DBG_PRINT("KEY: SHIFT + UP\n");
+                } else {
+                    DBG_PRINT("KEY: UP\n");
+                }
+
+                break;
+            }
+
+            case VK_DOWN: {
+                MoveSelection(0, 1);
+
+                if (shift) {
+                    DBG_PRINT("KEY: SHIFT + DOWN\n");
+                } else {
+                    DBG_PRINT("KEY: DOWN\n");
+                }
+
+                break;
+            }
+
+            case VK_RETURN: {
+                DBG_PRINT("KEY: ENTER\n");
+                ActivateSelectedFile();
+                break;
+            }
+
+            default: 
+                break;
+
             return 0;
-            break;
         }
+    }
 
     case WM_DEVICECHANGE:
         if (wParam == 0x8000 || wParam == 0x8004) {
             if (CheckDrives(hWnd)) {
                 if (!dirPath.empty() && GetFileAttributesW(dirPath.c_str()) == INVALID_FILE_ATTRIBUTES) {
-                   SetCurrentDirectoryW(L"C:\\");
-                   update(hWnd);
+                    /*wchar_t drive = L'\0';
+                    if (dirPath.length() >= 2 && dirPath[1] == L':') {
+                        drive = (wchar_t)towupper(dirPath[0]);
+                    }
+                    if (drive == L'\0') {
+                        drive = L'C';
+                    }
+
+                    wchar_t path[4] = { drive, L':', L'\\', L'\0' };
+                    wchar_t driveStr[3] = { drive, L':', L'\0' };
+
+                    while (GetFileAttributesW(path) == INVALID_FILE_ATTRIBUTES || !SetCurrentDirectoryW(path))
+                    {
+                        int wnd = MessageDefaultRes(
+                            EREADDRIVE,
+                            MB_RETRYCANCEL,
+                            MB_ICONERROR,
+                            nullptr,
+                            driveStr,
+                            hWnd
+                        );
+
+                        if (wnd != IDRETRY)
+                        {
+                            dirPath = L"C:\\";
+                            SetCurrentDirectoryW(dirPath.c_str());
+                            update(hWnd);
+                            return 0;
+                        }
+                    }*/
+                    
+                    dirPath = L"C:\\";
+                    SetCurrentDirectoryW(dirPath.c_str());
+                    update(hWnd);
+                    return 0;
                 }
             }
         }
+
         break;
+
 
     case WM_SIZE:
     {
@@ -419,13 +478,13 @@ void InitConsole(HWND hWnd) {
         FILE* pCerr;
         freopen_s(&pCerr, "CONOUT$", "w", stderr);
     } else {
-        MessageBoxW(hWnd, L"Cannot create console!", L"Error", MB_OK | MB_ICONERROR);
+        MessageDefault(L"Cannot create console!", MB_OK, MB_ICONERROR, L"ERROR", hWnd);
     }
 }
 
 void setVersion() {
     verBuild = L"2.11";
-    devStage = L"(Beta 05.12.26)";
+    devStage = L"(Beta 1.0, 07.12.26)";
 }
 
 void SetLICENSE() {
@@ -447,3 +506,66 @@ bool RunAdmin()
     }
     return isAdmin != FALSE;
 }
+
+/*void checkVC()
+{
+    wchar_t rootBuf[MAX_PATH] = {};
+    DWORD varRoot = GetEnvironmentVariableW(L"SYSTEMROOT", rootBuf, ARRAYSIZE(rootBuf));
+    if (varRoot == 0 || varRoot >= ARRAYSIZE(rootBuf)) {
+        MessageDefault(L"Error found or buffet with var SYSTEMROOT", MB_OK, MB_ICONERROR, L"ERROR", nullptr);
+        return;
+    }
+
+    wstring sysRoot(rootBuf);
+    wstring sysDir = sysRoot + L"\\System32\\";
+
+    constexpr const wchar_t* debugLib[] = {
+            L"msvcp140d.dll",
+            L"vcruntime140d.dll",
+            L"vcruntime140_1d.dll",
+            L"ucrtbased.dll"
+    };
+
+    constexpr const wchar_t* relLib[] = {
+        L"msvcp140.dll",
+        L"vcruntime140.dll",
+        L"vcruntime140_1.dll"
+    };
+
+    if (_DEBUG) {
+        for (const wchar_t* libName : debugLib) {
+            if (!checkFileVC(sysDir, libName)) {
+                break;
+            }
+        }
+    } else {
+        for (const wchar_t* libName : relLib) {
+            if (!checkFileVC(sysDir, libName)) {
+                break;
+            }
+        }
+    }
+
+}
+
+bool checkFileVC(const wstring& dir, const wchar_t* name)
+{
+    wstring path = dir + name;
+    WIN32_FIND_DATAW data = {};
+    HANDLE hFind = FindFirstFileW(path.c_str(), &data);
+    bool found = ((data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0);
+    FindClose(hFind);
+
+    if (hFind == INVALID_HANDLE_VALUE) {
+        MessageDefault(L"Visual C++ Runtime redistributable package not installed. For startup install package", MB_OK, MB_ICONERROR, L"ERROR", nullptr);
+        return false;
+    }
+
+    if (!found) {
+        MessageDefault(L"Visual C++ Runtime redistributable package not installed. For startup install package", MB_OK, MB_ICONERROR, L"ERROR", nullptr);
+        return false;
+    }
+
+    DBG_WPRINT(L"LIB: %s\n", path.c_str());
+    return true;
+}*/

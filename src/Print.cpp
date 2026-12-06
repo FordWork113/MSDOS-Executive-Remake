@@ -24,8 +24,7 @@ INT_PTR CALLBACK PrintMsg(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam)
 
         SendMessage(hDlg, WM_SETICON, ICON_SMALL, (LPARAM)ICON);
 
-        //SetDlgItemTextW(hDlg, 4, (LPCWSTR)lParam);
-        SetDlgItemTextW(hDlg, 4, L"PLACEHOLDER");
+        SetDlgItemTextW(hDlg, 4, (LPCWSTR)lParam);
 
         return (INT_PTR)TRUE;
     }
@@ -70,15 +69,15 @@ void PrintOp(HWND hwndDlg, int idControl) {
         return;
     }
 
-    //LPCWSTR fileName = PathFindFileNameW(fullPath);
+    LPCWSTR fileName = PathFindFileNameW(fullPath);
+    ToUpperStr(fileName);
 
     HWND hStatusDlg = CreateDialogParamW(
         GetModuleHandle(NULL),
         MAKEINTRESOURCEW(DTABORTDLG),
         GetParent(hwndDlg),
         PrintMsg,
-        //(LPARAM)fileName
-        0
+        (LPARAM)fileName
     );
 
     if (hStatusDlg) {
@@ -100,10 +99,8 @@ void PrintOp(HWND hwndDlg, int idControl) {
     }
 
     if ((INT_PTR)hPrint <= 32) {
-        wprintf(L"ShellExecute print failed with code: %Id\n", (INT_PTR)hPrint);
+        DBG_WPRINT(L"ShellExecute print failed with code: %Id\n", (INT_PTR)hPrint);
         MessageDefaultRes(ECANTPRINT, MB_OK, MB_ICONWARNING, nullptr, nullptr, hwndDlg);
-    } else {
-        printf("File print!\n");
     }
 }
 

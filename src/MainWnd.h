@@ -35,13 +35,18 @@ void SetViewMode(int mode);
 void InitConsole(HWND hWnd);
 void update(HWND hParent);
 
-// menu
 void menu(HWND hwnd);
 void menuItem(HWND hwnd, UINT item, bool stat);
 void checkMenuItem(HWND hwnd, UINT item, bool stat);
 
 void endSessionDlg(HWND hWnd);
 
-// File
 wstring ToUpperStr(wstring s);
 void adminSystemError(HWND hWnd);
+
+//void UpdateDriveBar(HWND hParent);
+
+void MoveSelection(int dx, int dy);
+static void LayoutBar(HWND hParent, bool repaint);
+
+void ActivateSelectedFile();

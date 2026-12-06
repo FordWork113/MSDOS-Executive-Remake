@@ -22,6 +22,7 @@ void showShBar(HWND hWnd, int viewMode);
 void menuItem(HWND hwnd, UINT item, bool stat);
 bool detectFileOver(HWND hWnd);
 void HandleScroll(HWND hWnd, int barType, WPARAM wParam);
+static void LayoutBar(HWND hParent, bool repaint);
 
 LRESULT CALLBACK GetManagerWnd(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
@@ -121,7 +122,6 @@ void RegisterManagerClass(HINSTANCE hInstance)
     wc.lpszClassName = windowClass;
 
     RegisterClassW(&wc);
-    printf("FileMgr reg class\n");
 }
 
 void ShowFileMGRWnd(HWND hParent)
@@ -163,37 +163,7 @@ void ShowFileMGRWnd(HWND hParent)
 
 void ResizeWnd(HWND hParent)
 {
-    RECT rc;
-    GetClientRect(hParent, &rc);
-
-    int width = rc.right;
-    int height = rc.bottom ;
-    int diskW = CalcDiskBarWidth(hDiskWnd ? hDiskWnd : hParent);
-
-    if (hDiskWnd && IsWindow(hDiskWnd)) {
-        MoveWindow(
-            hDiskWnd,
-            0, 0,
-            diskW, HEIGHTW,
-            TRUE
-        );
-    }
-
-    if (hPathWnd && IsWindow(hPathWnd)) {
-        MoveWindow(
-            hPathWnd,
-            diskW, 0,
-            max(0, width - diskW), HEIGHTW,
-            TRUE
-        );
-    }
-
-    if (hFileMGRWnd && IsWindow(hFileMGRWnd)) {
-        MoveWindow(
-            hFileMGRWnd, 0, HEIGHTW,
-            width, height > HEIGHTW ? height - HEIGHTW : 0, TRUE
-        );
-    }
+    LayoutBar(hParent, true);
 }
 
 void showShBar(HWND hWnd, int mode) {
@@ -275,7 +245,6 @@ void RegisterDiskClass(HINSTANCE hInstance)
     wc.lpszClassName = diskClass;
 
     RegisterClassW(&wc);
-    printf("Diskbar reg class\n");
 }
 
 void ShowDiskWnd(HWND hParent)
@@ -407,7 +376,6 @@ void RegisterPathClass(HINSTANCE hInstance)
     wc.lpszClassName = pathClass;
 
     RegisterClassW(&wc);
-    printf("Pathbar reg class\n");
 }
 
 void ShowPathWnd(HWND hParent)
@@ -473,6 +441,26 @@ void update(HWND hParent)
     }
 }
 
+/*void UpdateDriveBar(HWND hParent)
+{
+    int diskW = CalcDiskBarWidth(hDiskWnd ? hDiskWnd : hParent);
+
+    RECT rc;
+    GetClientRect(hParent, &rc);
+
+    if (hDiskWnd && IsWindow(hDiskWnd)) {
+        MoveWindow(hDiskWnd, 0, 0, diskW, HEIGHTW, FALSE);
+        InvalidateRect(hDiskWnd, NULL, TRUE);
+        UpdateWindow(hDiskWnd);
+    }
+
+    if (hPathWnd && IsWindow(hPathWnd)) {
+        MoveWindow(hPathWnd, diskW, 0, max(0, (int)rc.right - diskW), HEIGHTW, FALSE);
+        InvalidateRect(hPathWnd, NULL, TRUE);
+        UpdateWindow(hPathWnd);
+    }
+}*/
+
 void menuItem(HWND hwnd, UINT item, bool stat) {
     HMENU hMenu = GetMenu(hwnd);
     UINT state;
@@ -506,8 +494,6 @@ void checkMenuItem(HWND hwnd, UINT item, bool stat)
         item,
         state
     );
-
-    printf("CHECK ITEM\n");
 }
 
 void menu(HWND hwnd) {
@@ -546,9 +532,7 @@ void endSessionDlg(HWND hWnd) {
 
     case IDOK:
         if (!EndSession()) {
-            wchar_t msg[96];
-            wsprintfW(msg, L"Shutdown failed. Error code: %lu", GetLastError());
-            MessageBoxW(hWnd, msg, L"MS-DOS", MB_OK | MB_ICONERROR);
+            MessageDefaultRes(EENDSESSION + GetLastError(), MB_OK, MB_ICONERROR, nullptr, nullptr, hWnd);
         }
 
         break;
@@ -601,7 +585,7 @@ bool detectFileOver(HWND hWnd) {
             si.nPage = visibleColsCount;
             si.nPos = scrollPos;
             SetScrollInfo(hWnd, SB_HORZ, &si, TRUE);
-            printf("FILES OVER SCREEN\n");
+            DBG_PRINT("FILES OVER SCREEN\n");
         } else {
             scrollPos = 0;
             ShowScrollBar(hWnd, SB_BOTH, FALSE);
@@ -627,7 +611,7 @@ bool detectFileOver(HWND hWnd) {
             si.nPage = rows;
             si.nPos = scrollPos;
             SetScrollInfo(hWnd, SB_VERT, &si, TRUE);
-            printf("FILES OVER SCREEN\n");
+            DBG_PRINT("FILES OVER SCREEN\n");
         } else {
             scrollPos = 0;
             ShowScrollBar(hWnd, SB_BOTH, FALSE);
@@ -687,4 +671,139 @@ void HandleScroll(HWND hWnd, int barType, WPARAM wParam) {
         scrollPos = pos;
         InvalidateRect(hWnd, NULL, FALSE);
     }
+}
+
+void MoveSelection(int dx, int dy)
+{
+    int totalFiles = (int)files.size();
+    if (totalFiles <= 0) {
+        return;
+    }
+
+    int rows = max(1, visibleRows);
+    int current = (selectedIndex < 0) ? 0 : selectedIndex;
+    int target = current;
+
+    if (dx != 0) {
+        if (viewMode == 0) {
+            int curCol = current / rows;
+            int curRow = current % rows;
+            int totalCols = (totalFiles + rows - 1) / rows;
+            int nextCol = curCol + dx;
+
+            if (nextCol < 0) {
+                nextCol = 0;
+            }
+            else if (nextCol >= totalCols) {
+                nextCol = totalCols - 1;
+            }
+
+            target = nextCol * rows + curRow;
+            if (target >= totalFiles) {
+                target = totalFiles - 1;
+            }
+        }
+    }
+    else if (dy != 0) {
+        target = current + dy;
+    }
+
+    if (target < 0) {
+        target = 0;
+    }
+    else if (target >= totalFiles) {
+        target = totalFiles - 1;
+    }
+
+    int step = (target >= current) ? 1 : -1;
+    for (int i = current; i != target; i += step) {
+        selectedIndex = i + step;
+    }
+
+    if (hFileMGRWnd && IsWindow(hFileMGRWnd)) {
+        //SelectTest(selectedIndex, TRUE);
+        InvalidateRect(hFileMGRWnd, NULL, FALSE);
+    }
+}
+
+static void LayoutBar(HWND hParent, bool repaint)
+{
+    RECT rc;
+    GetClientRect(hParent, &rc);
+
+    int width = max(0, (int)rc.right);
+    int height = max(0, (int)rc.bottom);
+
+    int singleLineW = CalcDiskBarWidth(hDiskWnd ? hDiskWnd : hParent);
+    bool wrapDrives = (width > 0 && singleLineW > width);
+
+    int diskW = wrapDrives ? width : min(width, singleLineW);
+    int diskH = wrapDrives ? CalcDiskBarHeight(hDiskWnd ? hDiskWnd : hParent, width) : HEIGHTW;
+    int pathH = 20;
+
+    int pathX = wrapDrives ? 0 : diskW;
+    int pathY = wrapDrives ? diskH : 0;
+    int pathW = wrapDrives ? width : max(0, width - diskW);
+    int topOffset = wrapDrives ? (diskH + pathH) : max(diskH, HEIGHTW);
+
+    UINT flags = SWP_NOZORDER | SWP_NOACTIVATE;
+    if (!repaint) {
+        flags |= SWP_NOREDRAW;
+    }
+
+    if (hDiskWnd && IsWindow(hDiskWnd)) {
+        SetWindowPos(hDiskWnd, NULL, 0, 0, diskW, diskH, flags);
+        if (repaint) {
+            InvalidateRect(hDiskWnd, NULL, TRUE);
+            UpdateWindow(hDiskWnd);
+        }
+    }
+
+    if (hPathWnd && IsWindow(hPathWnd)) {
+        SetWindowPos(hPathWnd, NULL, pathX, pathY, pathW, pathH, flags);
+        if (repaint) {
+            InvalidateRect(hPathWnd, NULL, TRUE);
+            UpdateWindow(hPathWnd);
+        }
+    }
+
+    if (hFileMGRWnd && IsWindow(hFileMGRWnd)) {
+        int mgrH = (height > topOffset) ? (height - topOffset) : 0;
+        SetWindowPos(hFileMGRWnd, NULL, 0, topOffset, width, mgrH, flags);
+        if (repaint) {
+            detectFileOver(hFileMGRWnd);
+            InvalidateRect(hFileMGRWnd, NULL, TRUE);
+        }
+    }
+}
+
+void ActivateSelectedFile()
+{
+    if (!hFileMGRWnd || !IsWindow(hFileMGRWnd)) {
+        return;
+    }
+
+    int totalFiles = (int)files.size();
+    if (selectedIndex < 0 || selectedIndex >= totalFiles) {
+        return;
+    }
+
+    int rows = max(1, visibleRows);
+    int x = 12;
+    int y = 4;
+
+    if (viewMode == 0) {
+        int col = (selectedIndex / rows) - scrollPos;
+        int row = selectedIndex % rows;
+        int safeColW = (colWidth > 0) ? colWidth : 106;
+
+        x = 8 + col * safeColW + min(20, safeColW / 2);
+        y = row * rowHeight + (rowHeight / 2);
+    } else {
+        int row = selectedIndex - scrollPos;
+        x = 16;
+        y = row * rowHeight + (rowHeight / 2);
+    }
+
+    HandleFileClick(hFileMGRWnd, x, y);
 }

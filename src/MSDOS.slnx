@@ -1,7 +1,15 @@
 <Solution>
   <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="Debug-MT" />
+    <BuildType Name="Release" />
+    <BuildType Name="Release-MT" />
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="MSDOS.vcxproj" Id="796a4047-4bc7-4b7e-b73a-0ac1e2998ebe" />
+  <Project Path="MSDOS.vcxproj" Id="796a4047-4bc7-4b7e-b73a-0ac1e2998ebe">
+    <BuildType Solution="Debug|*" Project="Debug-MD" />
+    <BuildType Solution="Release|*" Project="Release-MD" />
+    <Build Solution="Release-MT|x64" Project="false" />
+  </Project>
 </Solution>

@@ -13,43 +13,37 @@ BEGIN
     MDELETING,      "Deleting %%"
     MMAKEDIR,       "Creating directory %%"
     ECANTFIND, "Cannot find %%"
-    /*EWRITING, "Cannot write to drive %%" */
+    /*EWRITING, "Cannot write to drive %c" */
+    EWRITING, "Cannot write %%"
     ERENAMING,      "Cannot rename %%"
     EDIRNOTEMPTY, "%% directory is not empty."
     EDIRISCUR,      "Cannot delete the current directory."
     ECANTDEL,       "Cannot delete %%"
     ECANTPRINT, "Cannot print"
     ECOPYTOSAME,    "Cannot copy file to itself."
-    /*ECREATE, "Cannot create %%"
+    ECREATE, "Cannot create %%"
     EDISKFULL, "Not enough disk space to copy %%"
-    EMULFILES,      "Multiple files not allowed."*/
+    /*EMULFILES, "Multiple files not allowed." */
     MSYSERROR,      "MS-DOS"
-    /*MABOUT, "About..."
-    MFREE,          "K Free"*/
     MENDSESSION,    "End Session"
     MGETINFO,       "Get Info"
     MMSDOSNAME,     "MS-DOS Executive"
     MENDMSG,        "This will end your Windows session."
-    /*EINSMEMORY, "Not enough memory."
-    EMULDEST,       "Multiple destinations not allowed."
+    /*EMULDEST,       "Multiple destinations not allowed."
     EMULSRCONEDEST, "Cannot copy multiple files to a single destination."*/
     ECANTRUN,       "Cannot run %%"
-    /*EINSMEMRUN, "Not enough memory to run %%"
-    EINSMEMDIR,     "Not enough memory to display entire directory."*/
     EVOLSET,        "Cannot set volume name."
     ECHDIR,         "Cannot change directory to %%"
     ECREATEDIR,     "Cannot create directory."
     /*ENOFILES, "%% has no files in it."*/
-    ECANTFORMAT,    "Cannot format diskette."
-    /*MRIGHTDISKS, "Please check that the disks are setup for this operation."
-    EMEMPRINT,      "Not enough memory to print."
-    EDISKPRINT,     "Not enough disk space to print.
-    ENOCONCOPY,     "Cannot copy from CON."*/
+    ECANTFORMAT,    "Cannot format drive."
 
     DLICENSE,     "Licensed under the %% License."
     DVERSION,     "Version %%"
     EADMSYS,      "For to perform operation need run as administrator."
-    /*EFORMATN, "Incorrect file format." */
+    EFORMATN,     "Incorrect file format."
+    EENDSESSION,  "End session failed: "
+    EREADDRIVE,   "Cannot read from drive "
 END
 
 FDELETE dialog 25, 25, 190, 60
@@ -156,10 +150,6 @@ FORMATD DIALOG 25, 25, 140, 60
 STYLE  WS_POPUP | WS_DLGFRAME
 BEGIN
     CTEXT        "Select drive to format", 20, 20, 10, 100, 8
-    /*AUTORADIOBUTTON  "&A", 8, 28, 22, 20, 12, WS_GROUP | WS_TABSTOP
-    AUTORADIOBUTTON  "&B", 9, 52, 22, 20, 12,
-    AUTORADIOBUTTON  "&C",       10,     76, 22, 20, 12,
-    AUTORADIOBUTTON  "&D",       11,    100, 22, 20, 12,*/
     DEFPUSHBUTTON  "OK",       IDOK,       24, 40, 32, 14, WS_GROUP | WS_TABSTOP
     PUSHBUTTON  "Cancel",   IDCANCEL,   84, 40, 32, 14, WS_GROUP | WS_TABSTOP
 END
@@ -210,14 +200,14 @@ BEGIN
     END
     POPUP   "&View"
     BEGIN
-        MENUITEM    "&Short", 62 /*, CHECKED */
+        MENUITEM    "&Short", 62
         MENUITEM    "&Long", 63
         MENUITEM    SEPARATOR
-        MENUITEM    "&All", 65 /*, CHECKED */
+        MENUITEM    "&All", 65
         MENUITEM    "&Partial...", 66
         MENUITEM    "P&rograms", 61
         MENUITEM    SEPARATOR
-        MENUITEM    "By &Name", 68 /* , CHECKED */
+        MENUITEM    "By &Name", 68
         MENUITEM    "By &Date", 69
         MENUITEM    "By Si&ze", 70
         MENUITEM    "By &Kind", 71
@@ -248,7 +238,6 @@ BEGIN
 VALUE "FileDescription", "MS-DOS Executive"
 VALUE "FileVersion", "1.0.0.0"
 VALUE "InternalName", "MSDOS"
-//VALUE "ProductVersion", "Alpha 1.0 (01/12/2026)"
 VALUE "LegalCopyright", "Copyright \xA9 2026 FordWork113"
 END
 END

@@ -65,7 +65,6 @@ void RegisterGetInfoClass(HINSTANCE hInstance)
     wc.lpszClassName = InfoWindowClass;
 
     RegisterClassW(&wc);
-    printf("GetInfo reg class\n");
 }
 
 void ShowGetInfoWnd(HWND hParent)

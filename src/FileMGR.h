@@ -28,6 +28,7 @@ void SortFiles();
 
 extern wstring currentFilter;
 extern vector<FileEntry> files;
+//extern vector<bool> selectedFiles;
 extern wstring dirPath;
 extern int selectedIndex;
 
@@ -51,8 +52,10 @@ void ResetFileFilter();
 bool IsValidFilter(const wchar_t* mask);
 
 // File click
+void SelectFile(HWND hWnd, int index);
 void HandleFileListClick(HWND hWnd, int x, int y);
 void HandleFileClick(HWND hWnd, int x, int y);
+void SelectTest(int index, bool clearPrevious);
 
 // File info
 wstring GetFileInfo(const wstring& file);
