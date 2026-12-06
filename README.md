@@ -28,7 +28,8 @@ Get files data
 ```
 
 ## Supports OS
-- Windows 11 (x64)
-- Windows 10 (x64)
-- Windows 8.1 and Windows 8 (x64)
-- Windows 7 SP1 (x64)
+- Windows 11
+- Windows 10
+- Windows 8.1
+- Windows 8
+- Windows 7 SP1
