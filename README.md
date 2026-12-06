@@ -13,7 +13,7 @@ Resource and header files (MSDOS.RC, FLOPPY.ICO, SHMENU.H, SHSTRING.H) taken fro
 On WinXP with One Core API
 
 ## System Requirements ##
-- Visual C++ Redistributable (Latest version)
+- For debug needs Visual C++ package (Latest version)
 
 ## Functions
 This remake wants be similar to original and repeat he functionality.
