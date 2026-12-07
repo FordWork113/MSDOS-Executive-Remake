@@ -136,3 +136,11 @@ bool GetFileTime(const wstring& file, SYSTEMTIME* time)
 
     return true;
 }
+
+void FormatTime(WORD hour, WORD minute, int& partHour, const wchar_t*& out)
+{
+    out = (hour < 12) ? L"am" : L"pm";
+    int h = hour % 12;
+    partHour = (h == 0) ? 12 : h;
+    UNREFERENCED_PARAMETER(minute);
+}

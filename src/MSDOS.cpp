@@ -46,7 +46,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     setVersion();
     SetLICENSE();
 
-    lstrcpyW(szWindowClass, L"MSDOS_Frame");
+    lstrcpyW(szWindowClass, L"MainFrame");
 
     if (LoadStringW(hInstance, MMSDOSNAME, szTitle, MAX_LOADSTRING) == 0)
     {
@@ -154,9 +154,9 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
         return 0;
 
     case WM_INITMENUPOPUP: {
-        BOOL sel = (selectedIndex >= 0) ? TRUE : FALSE;
-        menuItem(hWnd, MGETINFO, sel);
-        menuItem(hWnd, FPRINT, (CheckPrinter()) ? TRUE : FALSE);
+        //BOOL sel = (selectedIndex >= 0 && selectedIndex < (int)files.size()) ? true : false;
+        //menuItem(hWnd, MGETINFO, sel);
+        menuItem(hWnd, FPRINT, (CheckPrinter()) ? true : false);
 
         if (partialView) {
             checkMenuItem(hWnd, SALL, false);
@@ -201,6 +201,10 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
                 break;
 
             case GETINFO:
+                if (selectedIndex < 0 || selectedIndex >= (int)files.size()) {
+                    break;
+                }
+
                 ShowGetInfoWnd(hWnd);        
 
                 break;
@@ -237,7 +241,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
 
                 programView = true;
                 partialView = false;
-                SetFileFilter(L"*.exe;*.com;*.bat;*.cmd;*.pif;*.lnk");
+                SetFileFilter(programFilter);
                 update(hWnd);
 
                 break;
@@ -290,11 +294,23 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
                 break;
 
             case FORMAT:
-                DialogBox(hInst, MAKEINTRESOURCE(FORMATD), hWnd, FormatDriveDlgProc);
+                //if (_DEBUG || RunAdmin()) {
+                if (RunAdmin()) {
+                   DialogBox(hInst, MAKEINTRESOURCE(FORMATD), hWnd, FormatDriveDlgProc);
+                } else {
+                   adminSystemError(hWnd);
+                }
+
                 break;
 
             case SETVNAME:
-                DialogBox(hInst, MAKEINTRESOURCE(SETVNAME), hWnd, SetLabelDlgProc);
+                //if (_DEBUG || RunAdmin()) {
+                if (RunAdmin()) {
+                   DialogBox(hInst, MAKEINTRESOURCE(SETVNAME), hWnd, SetLabelDlgProc);
+                } else {
+                    adminSystemError(hWnd);
+                }
+
                 break;
 
             case EXIT:
@@ -384,7 +400,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
         if (wParam == 0x8000 || wParam == 0x8004) {
             if (CheckDrives(hWnd)) {
                 if (!dirPath.empty() && GetFileAttributesW(dirPath.c_str()) == INVALID_FILE_ATTRIBUTES) {
-                    /*wchar_t drive = L'\0';
+                    wchar_t drive = L'\0';
                     if (dirPath.length() >= 2 && dirPath[1] == L':') {
                         drive = (wchar_t)towupper(dirPath[0]);
                     }
@@ -413,12 +429,11 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
                             update(hWnd);
                             return 0;
                         }
-                    }*/
-                    
-                    dirPath = L"C:\\";
-                    SetCurrentDirectoryW(dirPath.c_str());
-                    update(hWnd);
+                    }
+
                     return 0;
+                } else {
+                    update(hWnd);
                 }
             }
         }

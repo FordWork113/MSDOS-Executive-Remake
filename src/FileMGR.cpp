@@ -32,6 +32,8 @@ bool CheckDirectory(const wstring& path);
 
 void SelectTest(int index, bool clearPrevious);
 
+const wchar_t* programFilter = L"*.exe;*.com;*.bat;*.cmd;*.pif;*.lnk";
+
 static wstring SelectedName()
 {
     if (selectedIndex >= 0 && selectedIndex < (int)files.size()) {
@@ -245,6 +247,11 @@ void RunFunc(HWND hwndDlg, int idControl, bool min) {
         if (args && !*args) args = nullptr;
     }
 
+    if (!FindFile(file)) {
+        FindWnd(hwndDlg, file);
+        return;
+    }
+
     HINSTANCE hRun = ShellExecuteW(
         hwndDlg,
         L"open",
@@ -254,10 +261,10 @@ void RunFunc(HWND hwndDlg, int idControl, bool min) {
         min ? SW_SHOWMINNOACTIVE : SW_SHOWNORMAL
     );
 
-    //wstring fileStr(file);
+    wstring fileStr = ToUpperStr(file);
 
     if ((INT_PTR)hRun <= 32) {
-        MessageDefaultRes(ECANTRUN, MB_OK, MB_ICONWARNING, nullptr, file, hwndDlg);
+        MessageDefaultRes(ECANTRUN, MB_OK, MB_ICONWARNING, nullptr, fileStr.c_str(), hwndDlg);
     }
 
     EndDialog(hwndDlg, IDOK);
@@ -266,7 +273,6 @@ void RunFunc(HWND hwndDlg, int idControl, bool min) {
 bool RenameOp(const wstring& oldName, const wstring& newName, HWND hWnd) {
     if (!FindFile(oldName)) {
         FindWnd(hWnd, oldName);
-        return false;
     }
 
     if (oldName.empty() || newName.empty()) {
@@ -276,21 +282,19 @@ bool RenameOp(const wstring& oldName, const wstring& newName, HWND hWnd) {
     if (MoveFileW(oldName.c_str(), newName.c_str())) {
         return true;
     } else {
-        MessageDefaultRes(ERENAMING, MB_OK, MB_ICONWARNING, nullptr, oldName.c_str(), hWnd);
+        wstring name = ToUpperStr(oldName.c_str());
+        MessageDefaultRes(ERENAMING, MB_OK, MB_ICONWARNING, nullptr, name.c_str(), hWnd);
     }
     
     return false;
 }
 
 bool DeleteOp(const wstring& fileEntiry, HWND hWnd) {
-    if (!FindFile(fileEntiry)) {
-       FindWnd(hWnd, fileEntiry);
-       return false;
-    }
+    wstring name = ToUpperStr(fileEntiry.c_str());
 
     if (files[selectedIndex].directory) {
         if (!CheckDirectory(fileEntiry)) {
-            MessageDefaultRes(EDIRNOTEMPTY, MB_OK, MB_ICONWARNING, nullptr, fileEntiry.c_str(), hWnd);
+            MessageDefaultRes(EDIRNOTEMPTY, MB_OK, MB_ICONWARNING, nullptr, name.c_str(), hWnd);
             return false;
         }
 
@@ -303,92 +307,9 @@ bool DeleteOp(const wstring& fileEntiry, HWND hWnd) {
     if (DeleteFileW(fileEntiry.c_str())) {
        DBG_PRINT("Delete file\n");
        return true;
-    } else {
-       MessageDefaultRes(ECANTDEL, MB_OK, MB_ICONWARNING, nullptr, fileEntiry.c_str(), hWnd);
-       return false;
     }
 
     return false;
-}
-
-bool CopyOp(const wchar_t* source, const wchar_t* dest, HWND hWnd)
-{
-
-    if (!source || !source[0] || !dest || !dest[0]) {
-        return false;
-    }
-    wchar_t sourceFull[MAX_PATH] = {};
-    wchar_t destFull[MAX_PATH] = {};
-    wchar_t fileName[MAX_PATH] = {};
-
-    DWORD len = GetFullPathNameW(
-        source,
-        ARRAYSIZE(sourceFull),
-        sourceFull,
-        nullptr
-    );
-
-    if (len == 0 || len >= ARRAYSIZE(sourceFull)) {
-        return false;
-    }
-
-    DWORD attributes = GetFileAttributesW(sourceFull);
-
-    if (attributes == INVALID_FILE_ATTRIBUTES ||
-        (attributes & FILE_ATTRIBUTE_DIRECTORY))
-    {
-        FindWnd(hWnd, source);
-        return false;
-    }
-
-    const wchar_t* name = wcsrchr(sourceFull, L'\\');
-
-    if (name) {
-        name++;
-    } else {
-        name = sourceFull;
-    }
-
-    wcscpy_s(fileName, name);
-
-    len = GetFullPathNameW(
-        dest,
-        ARRAYSIZE(destFull),
-        destFull,
-        nullptr
-    );
-
-    if (len == 0 || len >= ARRAYSIZE(destFull)) {
-        return false;
-    }
-
-    DWORD destAttributes = GetFileAttributesW(destFull);
-
-    if (destAttributes != INVALID_FILE_ATTRIBUTES &&
-        (destAttributes & FILE_ATTRIBUTE_DIRECTORY))
-    {
-        size_t destLen = wcslen(destFull);
-
-        if (destLen > 0 && destFull[destLen - 1] != L'\\')
-            wcscat_s(destFull, L"\\");
-
-        wcscat_s(destFull, fileName);
-    }
-
-    if (CompareStringOrdinal(
-        sourceFull, -1,
-        destFull, -1,
-        TRUE) == CSTR_EQUAL)
-    {
-        return false;
-    }
-
-    /*if (!FindFile(source)) {
-        FindWnd(hWnd, source);
-        return false;
-    }*/
-
-    return CopyFileW(sourceFull, destFull, FALSE) != FALSE;
 }
 
 void SelectFile(HWND hWnd, int index) {
@@ -465,7 +386,7 @@ wstring GetFileInfo(const wstring& file)
         !GetFileDate(file, &date) ||
         !GetFileTime(file, &time))
     {
-        return file + L"(info unavailable)";
+        return file + L" (info unavailable)";
     }
 
     if (!files[selectedIndex].directory)
@@ -484,13 +405,17 @@ wstring GetFileInfo(const wstring& file)
     {
         swprintf_s(buf, L"%-13s <DIR>", file.c_str());
     } else {
+        int hour12 = 12;
+        const wchar_t* ampm = L"am";
+        FormatTime(time.wHour, time.wMinute, hour12, ampm);
+
         swprintf_s(buf, ARRAYSIZE(buf),
-            L"%-8s %-2s %8llu  %02d/%02d/%02d   %02d:%02d",
+            L"%-8s %-2s %8llu  %02d/%02d/%02d   %02d:%02d%s",
             name.c_str(),
             extension.c_str(),
             size,
             date.wDay, date.wMonth, date.wYear % 100,
-            time.wHour, time.wMinute);
+            hour12, time.wMinute, ampm);
     }
 
 
@@ -521,6 +446,7 @@ wstring FillSelectedName(HWND hDlg, int idControl)
     SetDlgItemTextW(hDlg, idControl, name.c_str());
     return name;
 }
+
 
 void SelectedNameDlg(HWND hDlg, int idControl) {
     SendDlgItemMessageW(hDlg, idControl, EM_SETSEL, 0, -1);
@@ -558,12 +484,14 @@ bool FindFile(const wstring& file) {
 }
 
 void FindWnd(HWND hWnd, const wstring& entry) {
+    wstring str = ToUpperStr(entry);
+
     MessageDefaultRes(
         ECANTFIND,
         MB_OK,
         MB_ICONWARNING,
         nullptr,
-        entry.c_str(),
+        str.c_str(),
         hWnd
     );
 }
@@ -691,4 +619,217 @@ void SelectTest(int index, bool clearPrevious)
     if (hFileMGRWnd && IsWindow(hFileMGRWnd)) {
         InvalidateRect(hFileMGRWnd, NULL, FALSE);
     }
+}
+
+wstring FillSelectedNameFlt(HWND hDlg, int idControl, const wchar_t* Filter)
+{
+
+    auto setEdit = [&](const wstring& text) {
+        if (!hDlg) {
+            return;
+        }
+        SetDlgItemTextW(hDlg, idControl, text.c_str());
+    };
+
+    if (selectedIndex < 0 || selectedIndex >= (int)files.size()) {
+       setEdit(L"");
+       return L"";
+    }
+
+    const FileEntry& entry = files[selectedIndex];
+
+    if (entry.directory || !Filter || !MatchesFilter(entry.name, Filter)) {
+        setEdit(L"");
+        return L"";
+    }
+
+    wstring name = entry.name;
+    for (auto& ch : name) {
+        ch = towupper(ch);
+    }
+
+    setEdit(name);
+    SendDlgItemMessageW(hDlg, idControl, EM_SETSEL, 0, -1);
+    return name;
+}
+
+static bool CheckDirectoryExt(const wstring& dir)
+{
+    if (dir.empty()) {
+        return false;
+    }
+
+    DWORD attr = GetFileAttributesW(dir.c_str());
+    if (attr != INVALID_FILE_ATTRIBUTES) {
+        return (attr & FILE_ATTRIBUTE_DIRECTORY) != 0;
+    }
+
+    size_t pos = 0;
+    // Пропускаем префикс диска (например "C:\") или UNC-префикс
+    if (dir.size() >= 3 && iswalpha(dir[0]) && dir[1] == L':' && (dir[2] == L'\\' || dir[2] == L'/')) {
+        pos = 3;
+    }
+    else if (dir.size() >= 2 && (dir[0] == L'\\' || dir[0] == L'/') && (dir[1] == L'\\' || dir[1] == L'/')) {
+        pos = 2;
+        size_t slash1 = dir.find_first_of(L"\\/", pos);
+        if (slash1 != wstring::npos) {
+            size_t slash2 = dir.find_first_of(L"\\/", slash1 + 1);
+            pos = (slash2 == wstring::npos) ? dir.size() : slash2 + 1;
+        }
+    }
+
+    while (pos <= dir.size()) {
+        size_t nextSep = dir.find_first_of(L"\\/", pos);
+        wstring part = (nextSep == wstring::npos) ? dir : dir.substr(0, nextSep);
+
+        if (!part.empty()) {
+            DWORD pAttr = GetFileAttributesW(part.c_str());
+            if (pAttr == INVALID_FILE_ATTRIBUTES) {
+                if (!CreateDirectoryW(part.c_str(), nullptr) && GetLastError() != ERROR_ALREADY_EXISTS) {
+                    return false;
+                }
+            }
+            else if ((pAttr & FILE_ATTRIBUTE_DIRECTORY) == 0) {
+                return false;
+            }
+        }
+
+        if (nextSep == wstring::npos) {
+            break;
+        }
+        pos = nextSep + 1;
+    }
+
+    return true;
+}
+
+static bool CopyDirectory(const wstring& srcDir, const wstring& dstDir)
+{
+    if (CompareStringOrdinal(srcDir.c_str(), -1, dstDir.c_str(), -1, TRUE) == CSTR_EQUAL) {
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return false;
+    }
+
+    // Защита от копирования каталога внутрь самого себя
+    wstring srcPrefix = srcDir;
+    if (!srcPrefix.empty() && srcPrefix.back() != L'\\') {
+        srcPrefix += L'\\';
+    }
+    if (dstDir.size() > srcPrefix.size() &&
+        CompareStringOrdinal(dstDir.c_str(), (int)srcPrefix.size(), srcPrefix.c_str(), (int)srcPrefix.size(), TRUE) == CSTR_EQUAL) {
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return false;
+    }
+
+    if (!CheckDirectoryExt(dstDir)) {
+        return false;
+    }
+
+    wstring pattern = srcPrefix + L"*";
+    WIN32_FIND_DATAW ffd = {};
+    HANDLE hFind = FindFirstFileW(pattern.c_str(), &ffd);
+    if (hFind == INVALID_HANDLE_VALUE) {
+        return false;
+    }
+
+    bool ok = true;
+    do {
+        if (wcscmp(ffd.cFileName, L".") == 0 || wcscmp(ffd.cFileName, L"..") == 0) {
+            continue;
+        }
+
+        wstring childSrc = srcPrefix + ffd.cFileName;
+        wstring childDst = dstDir;
+        if (!childDst.empty() && childDst.back() != L'\\') {
+            childDst += L'\\';
+        }
+        childDst += ffd.cFileName;
+
+        if (ffd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+            if (!CopyDirectory(childSrc, childDst)) {
+                ok = false;
+                break;
+            }
+        }
+        else {
+            if (!CopyFileW(childSrc.c_str(), childDst.c_str(), FALSE)) {
+                ok = false;
+                break;
+            }
+        }
+    } while (FindNextFileW(hFind, &ffd));
+
+    FindClose(hFind);
+    return ok;
+}
+
+bool CopyOp(const wchar_t* source, const wchar_t* dest, HWND hWnd)
+{
+    UNREFERENCED_PARAMETER(hWnd);
+
+    if (!source || !source[0] || !dest || !dest[0]) {
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return false;
+    }
+
+    wchar_t sourceFull[MAX_PATH] = {};
+    wchar_t destFull[MAX_PATH] = {};
+
+    if (GetFullPathNameW(source, ARRAYSIZE(sourceFull), sourceFull, nullptr) == 0) {
+        return false;
+    }
+
+    DWORD srcAttr = GetFileAttributesW(sourceFull);
+    if (srcAttr == INVALID_FILE_ATTRIBUTES) {
+        return false;
+    }
+
+    if (GetFullPathNameW(dest, ARRAYSIZE(destFull), destFull, nullptr) == 0) {
+        return false;
+    }
+
+    size_t destRawLen = wcslen(dest);
+    bool endsWithSlash = (destRawLen > 0 && (dest[destRawLen - 1] == L'\\' || dest[destRawLen - 1] == L'/'));
+
+    const wchar_t* baseName = wcsrchr(sourceFull, L'\\');
+    baseName = baseName ? (baseName + 1) : sourceFull;
+
+    if (srcAttr & FILE_ATTRIBUTE_DIRECTORY) {
+        wstring targetDir = destFull;
+        DWORD dstAttr = GetFileAttributesW(destFull);
+
+        if (dstAttr != INVALID_FILE_ATTRIBUTES && (dstAttr & FILE_ATTRIBUTE_DIRECTORY)) {
+            if (!targetDir.empty() && targetDir.back() != L'\\') {
+                targetDir += L'\\';
+            }
+            targetDir += baseName;
+        }
+
+        return CopyDirectory(sourceFull, targetDir);
+    }
+
+    wstring finalDestFile = destFull;
+    DWORD dstAttr = GetFileAttributesW(destFull);
+
+    if (endsWithSlash || (dstAttr != INVALID_FILE_ATTRIBUTES && (dstAttr & FILE_ATTRIBUTE_DIRECTORY))) {
+        if (!finalDestFile.empty() && finalDestFile.back() != L'\\') {
+            finalDestFile += L'\\';
+        }
+        finalDestFile += baseName;
+    }
+
+    size_t lastSlash = finalDestFile.find_last_of(L"\\/");
+    if (lastSlash != wstring::npos) {
+        wstring parentDir = finalDestFile.substr(0, lastSlash);
+        if (!CheckDirectoryExt(parentDir)) {
+            return false;
+        }
+    }
+
+    if (CompareStringOrdinal(sourceFull, -1, finalDestFile.c_str(), -1, TRUE) == CSTR_EQUAL) {
+        SetLastError(ERROR_SHARING_VIOLATION);
+        return false;
+    }
+
+    return CopyFileW(sourceFull, finalDestFile.c_str(), FALSE) != FALSE;
 }

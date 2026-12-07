@@ -99,7 +99,7 @@ void PrintOp(HWND hwndDlg, int idControl) {
     }
 
     if ((INT_PTR)hPrint <= 32) {
-        DBG_WPRINT(L"ShellExecute print failed with code: %Id\n", (INT_PTR)hPrint);
+        DBG_WPRINT(L"Print failed with code: %Id\n", (INT_PTR)hPrint);
         MessageDefaultRes(ECANTPRINT, MB_OK, MB_ICONWARNING, nullptr, nullptr, hwndDlg);
     }
 }

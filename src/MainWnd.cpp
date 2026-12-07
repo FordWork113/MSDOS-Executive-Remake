@@ -497,6 +497,7 @@ void checkMenuItem(HWND hwnd, UINT item, bool stat)
 }
 
 void menu(HWND hwnd) {
+    menuItem(hwnd, FCOPY, FALSE);
     checkMenuItem(hwnd, SSHORT, TRUE);
     checkMenuItem(hwnd, SALL, TRUE);
     checkMenuItem(hwnd, SNAME, TRUE);

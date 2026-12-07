@@ -72,6 +72,7 @@
   </ItemGroup>
   <ItemGroup>
     <Text Include="..\beta2.txt" />
+    <Text Include="..\bugs.txt" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>

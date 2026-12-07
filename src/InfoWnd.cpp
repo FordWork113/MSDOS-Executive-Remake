@@ -5,6 +5,7 @@
 
 static HWND hInfoWnd = NULL;
 static LPCWSTR InfoWindowClass = L"GetInfoWindow";
+void ResizeGetInfoWnd();
 
 LRESULT CALLBACK GetInfoWnd(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
@@ -18,12 +19,17 @@ LRESULT CALLBACK GetInfoWnd(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPara
         PAINTSTRUCT ps;
         HDC hdc = BeginPaint(hWnd, &ps);
 
+        HFONT hFont = (HFONT)GetStockObject(SYSTEM_FONT);
+        HFONT hOldFont = (HFONT)SelectObject(hdc, hFont);
+
         SetBkMode(hdc, TRANSPARENT);
         SetTextColor(hdc, GetSysColor(COLOR_WINDOWTEXT));
 
         wstring info = GetFileInfoString();
 
         TextOutW(hdc, 8, 8, info.c_str(), (int)info.length());
+
+        SelectObject(hdc, hOldFont);
 
         EndPaint(hWnd, &ps);
         return 0;
@@ -76,8 +82,7 @@ void ShowGetInfoWnd(HWND hParent)
         return;
     }
 
-    wstring info = GetFileInfoString();
-    const int width = 400 + (int)info.length();
+    const int width = 400;
     const int height = 70;
 
     RECT rc;
@@ -117,5 +122,70 @@ void ShowGetInfoWnd(HWND hParent)
     }
 
     hInfoWnd = hInfo;
+    ResizeGetInfoWnd();
     menuItem(hParent, GETINFO, false);
+}
+
+void ResizeGetInfoWnd()
+{
+    if (!hInfoWnd || !IsWindow(hInfoWnd))
+        return;
+
+    wstring info = GetFileInfoString();
+
+    HDC hdc = GetDC(hInfoWnd);
+    if (!hdc)
+        return;
+
+    HFONT hFont = (HFONT)GetStockObject(SYSTEM_FONT);
+    HFONT hOldFont = (HFONT)SelectObject(hdc, hFont);
+
+    SIZE textSize = {};
+    TEXTMETRICW tm = {};
+
+    GetTextExtentPoint32W(
+        hdc,
+        info.c_str(),
+        (int)info.length(),
+        &textSize
+    );
+
+    GetTextMetricsW(hdc, &tm);
+
+    SelectObject(hdc, hOldFont);
+    ReleaseDC(hInfoWnd, hdc);
+
+    int wndWidth = textSize.cx + 16;
+    int wndHeight = max(textSize.cy, (LONG)tm.tmHeight) + 16;
+
+    RECT rc = { 0, 0, wndWidth, wndHeight };
+
+    DWORD style = GetWindowLongW(hInfoWnd, GWL_STYLE);
+    DWORD exStyle = GetWindowLongW(hInfoWnd, GWL_EXSTYLE);
+
+    AdjustWindowRectEx(&rc, style, FALSE, exStyle);
+
+    int width = rc.right - rc.left;
+    int height = rc.bottom - rc.top;
+
+    HWND hParent = GetWindow(hInfoWnd, GW_OWNER);
+
+    RECT parentRect = {};
+    GetWindowRect(hParent, &parentRect);
+
+    int x = parentRect.left +
+        ((parentRect.right - parentRect.left) - width) / 2;
+
+    int y = parentRect.top +
+        ((parentRect.bottom - parentRect.top) - height) / 2;
+
+    SetWindowPos(
+        hInfoWnd,
+        NULL,
+        x, y,
+        width, height,
+        SWP_NOZORDER | SWP_NOACTIVATE
+    );
+
+    InvalidateRect(hInfoWnd, NULL, TRUE);
 }

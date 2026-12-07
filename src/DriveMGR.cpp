@@ -253,15 +253,15 @@ bool CheckDrives(HWND hParent) {
        UpdateDriveBar(hDiskWnd);
     }*/
 
-    if (hParent && IsWindow(hParent)) {
+    /*if (hParent && IsWindow(hParent)) {
         ResizeWnd(hParent);
-    }
+    }*/
 
     if (addedDrives != 0) {
         for (int i = 0; i < 26; i++) {
             if (addedDrives & (1 << i)) {
                 wchar_t newDrive = (wchar_t)(L'A' + i);
-                DBG_PRINT("Drive detected: %c:\\\n", (char)newDrive);
+                DBG_PRINT("Drives detected: %c:\\\n", (char)newDrive);
             }
         }
     }

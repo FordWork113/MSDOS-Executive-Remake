@@ -64,7 +64,7 @@ INT_PTR CALLBACK RunDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM lPara
     switch (message)
     {
     case WM_INITDIALOG:
-        FillSelectedName(hDlg, 4);
+        FillSelectedNameFlt(hDlg, 4, programFilter);
         CheckDlgButton(hDlg, 12, minShell ? BST_CHECKED : BST_UNCHECKED);
         return (INT_PTR)TRUE;
 
@@ -105,7 +105,7 @@ INT_PTR CALLBACK LoadDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM lPar
     switch (message)
     {
     case WM_INITDIALOG:
-        FillSelectedName(hDlg, 4);
+        FillSelectedNameFlt(hDlg, 4, programFilter);
         return (INT_PTR)TRUE;
 
     case WM_COMMAND:
@@ -132,7 +132,12 @@ INT_PTR CALLBACK CopyDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM lPar
     {
     case WM_INITDIALOG:
         FillSelectedName(hDlg, 4);
-        SetFocus(GetDlgItem(hDlg, 6));
+        if (selectedIndex < 0 || selectedIndex >= (int)files.size()) {
+            SetFocus(GetDlgItem(hDlg, 4));
+        } else {
+            SetFocus(GetDlgItem(hDlg, 6));
+        }
+
         return (INT_PTR)FALSE;
 
     case WM_COMMAND:
@@ -148,18 +153,31 @@ INT_PTR CALLBACK CopyDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM lPar
             UpdateWindow(hDlg);
 
             HWND hParent = GetParent(hDlg);
-            DWORD err = GetLastError();
+
+            wstring name = ToUpperStr(oldFile);
 
             if (CopyOp(oldFile, newFile, hDlg)) {
                 update(hParent);
-            } else if (err == ERROR_WRITE_FAULT) {
-                MessageDefaultRes(EWRITING, MB_OK, MB_ICONWARNING, nullptr, oldFile, hDlg);
-            } else if (err == ERROR_WRITE_PROTECT || err == ERROR_ACCESS_DENIED || err == ERROR_PATH_NOT_FOUND) {
-                MessageDefaultRes(ECREATE, MB_OK, MB_ICONWARNING, nullptr, oldFile, hDlg);
-            } else if(err == ERROR_DISK_FULL || err == ERROR_HANDLE_DISK_FULL) {
-                MessageDefaultRes(EDISKFULL, MB_OK, MB_ICONWARNING, nullptr, oldFile, hDlg);
             } else {
-                MessageDefaultRes(ECOPYTOSAME, MB_OK, MB_ICONWARNING, nullptr, nullptr, hDlg);
+                DWORD err = GetLastError();
+
+                if(!FindFile(oldFile)) {
+                    FindWnd(hDlg, name.c_str());
+                } else if (err == ERROR_WRITE_FAULT) {
+                    MessageDefaultRes(EWRITING, MB_OK, MB_ICONWARNING, nullptr, name.c_str(), hDlg);
+                } /*else if (err == ERROR_WRITE_PROTECT || err == ERROR_ACCESS_DENIED || err == ERROR_PATH_NOT_FOUND) {
+                    MessageDefaultRes(ECREATE, MB_OK, MB_ICONWARNING, nullptr, name.c_str(), hDlg);
+                } */else if (err == ERROR_WRITE_PROTECT) {
+                    MessageDefaultRes(EWRITING, MB_OK, MB_ICONWARNING, nullptr, name.c_str(), hDlg);
+                } else if (err == ERROR_ACCESS_DENIED) {
+                    MessageDefault(L"ACCESS DENIED", MB_OK, MB_ICONWARNING, L"MS-DOS", hDlg);
+                } else if (err == ERROR_PATH_NOT_FOUND) {
+                    MessageDefault(L"PATH NOT FOUND", MB_OK, MB_ICONWARNING, L"MS-DOS", hDlg);
+                } else if (err == ERROR_DISK_FULL || err == ERROR_HANDLE_DISK_FULL) {
+                    MessageDefaultRes(EDISKFULL, MB_OK, MB_ICONWARNING, nullptr, name.c_str(), hDlg);
+                } else {
+                    MessageDefaultRes(ECOPYTOSAME, MB_OK, MB_ICONWARNING, nullptr, nullptr, hDlg);
+                }
             }
 
             EndDialog(hDlg, IDOK);
@@ -192,7 +210,9 @@ INT_PTR CALLBACK DeleteDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM lP
 
             GetDlgItemTextW(hDlg, 4, file, MAX_PATH);
 
-            SetDlgItemResText(hDlg, 7, MDELETING, file);
+            wstring name = ToUpperStr(file);
+
+            SetDlgItemResText(hDlg, 7, MDELETING, name.c_str());
             EnableWindow(GetDlgItem(hDlg, IDOK), FALSE);
             UpdateWindow(hDlg);
 
@@ -252,7 +272,13 @@ INT_PTR CALLBACK RenameDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM lP
     {
     case WM_INITDIALOG:
         FillSelectedName(hDlg, 4);
-        SetFocus(GetDlgItem(hDlg, 6));
+
+        if (selectedIndex < 0 || selectedIndex >= (int)files.size()) {
+            SetFocus(GetDlgItem(hDlg, 4));
+        } else {
+            SetFocus(GetDlgItem(hDlg, 6));
+        }
+
         return (INT_PTR)FALSE;
 
     case WM_COMMAND:
@@ -263,13 +289,19 @@ INT_PTR CALLBACK RenameDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM lP
             GetDlgItemTextW(hDlg, 4, oldPath, MAX_PATH);
             GetDlgItemTextW(hDlg, 6, newPath, MAX_PATH);
 
-            SetDlgItemResText(hDlg, 7, MRENAMING, oldPath);
+            wstring name = ToUpperStr(oldPath);
+
+            SetDlgItemResText(hDlg, 7, MRENAMING, name.c_str());
             EnableWindow(GetDlgItem(hDlg, IDOK), FALSE);
             UpdateWindow(hDlg);
 
             HWND hParent = GetParent(hDlg);
             if (RenameOp(oldPath, newPath, hDlg)) {
                 update(hParent);
+            } else if (!FindFile(name)) {
+                FindWnd(hDlg, name);
+            } else {
+                MessageDefaultRes(ERENAMING, MB_OK, MB_ICONWARNING, nullptr, name.c_str(), hDlg);
             }
 
             EndDialog(hDlg, IDOK);
@@ -426,7 +458,6 @@ INT_PTR CALLBACK FormatDriveDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPAR
         int count = 0;
 
         if (drv == 0) {
-            //return 1;
             EndDialog(hDlg, IDCANCEL);
             return (INT_PTR)TRUE;
         }
@@ -473,7 +504,7 @@ INT_PTR CALLBACK FormatDriveDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPAR
 
                 GenerateDiskForm(hDlg, drive.c_str(), ctrlID, x, start);
 
-                x += letter; // dlgx
+                x += letter; //dlgX;
                 count++;
             }
         }
@@ -507,16 +538,11 @@ INT_PTR CALLBACK FormatDriveDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPAR
 
             HWND hParent = GetParent(hDlg);
 
-            if (RunAdmin()) {
-
-                if(!FormatDrive(hDlg, driveIndex)) {
-                   MessageDefaultRes(ECANTFORMAT, MB_OK, MB_ICONWARNING, nullptr, nullptr, hDlg);
-                }
-
-                update(hParent);
-            } else {
-                adminSystemError(hDlg);
+            if (!FormatDrive(hDlg, driveIndex)) {
+                MessageDefaultRes(ECANTFORMAT, MB_OK, MB_ICONWARNING, nullptr, nullptr, hDlg);
             }
+
+            update(hParent);
 
             EndDialog(hDlg, IDOK);
             return (INT_PTR)TRUE;
@@ -565,15 +591,10 @@ INT_PTR CALLBACK SetLabelDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM 
                 return (INT_PTR)TRUE;
             }
             
-            if (RunAdmin()) {
-                if (SetVolumeName(rootPath, newName)) {
-                    update(hParent);
-                }
-                else {
-                    MessageDefaultRes(EVOLSET, MB_OK, MB_ICONWARNING, nullptr, nullptr, hDlg);
-                }
+            if (SetVolumeName(rootPath, newName)) {
+               update(hParent);
             } else {
-                adminSystemError(hDlg);
+               MessageDefaultRes(EVOLSET, MB_OK, MB_ICONWARNING, nullptr, nullptr, hDlg);
             }
 
             EndDialog(hDlg, IDOK);

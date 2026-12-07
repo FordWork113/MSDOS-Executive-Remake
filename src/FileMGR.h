@@ -32,11 +32,15 @@ extern vector<FileEntry> files;
 extern wstring dirPath;
 extern int selectedIndex;
 
+extern const wchar_t* programFilter;
+
 // Dir
 void ReadDirectory();
 void GetDIRPath();
 bool ChangeDIR(HWND hwnd, const wstring& path);
 bool MakeDirectory(LPCTSTR DirName);
+static bool CheckDirectoryExt(const wstring& dir);
+static bool CopyDirectory(const wstring& srcDir, const wstring& dstDir);
 
 // File op
 void RunFunc(HWND hwndDlg, int idControl, bool min);
@@ -63,8 +67,9 @@ wstring GetFileInfoString();
 
 // Dialog
 wstring FillSelectedName(HWND hDlg, int idControl);
+wstring FillSelectedNameFlt(HWND hDlg, int idControl, const wchar_t* Filter);
 void SelectedNameDlg(HWND hDlg, int idControl);
 
-bool FindFile(LPCTSTR file);
+bool FindFile(const wstring& file);
 void FindWnd(HWND hWnd, const wstring& entry);
 bool CheckDirectory(const wstring& path);

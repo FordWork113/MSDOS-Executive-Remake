@@ -104,5 +104,6 @@
   </ItemGroup>
   <ItemGroup>
     <Text Include="..\beta2.txt" />
+    <Text Include="..\bugs.txt" />
   </ItemGroup>
 </Project>

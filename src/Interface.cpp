@@ -1,4 +1,6 @@
 #include <windows.h>
+#include <vector>
+
 #include "MainWnd.h"
 #include "Interface.h"
 #include "FileMGR.h"
@@ -167,21 +169,25 @@ void PaintDirectory(HWND hwnd, HDC hdc)
             name = ToUpperStr(name);
             extension = ToUpperStr(extension);
 
-            /*if (name.length() > 7) {
-                name = name.substr(0, 6) + L"~1";
+
+            /*const wchar_t end[3] = L"~1";
+            
+            if (name.length() > 7) {
+                name = name.substr(0, 6) + end;
             }
 
             if (extension.length() > 8) {
-                extension = extension.substr(0, 8);
+                extension = extension.substr(0, 7) + end;
             }*/
 
             wchar_t nameCol[MAX_PATH];
             swprintf_s(nameCol, L"%-10s", name.c_str());
 
-            wchar_t infoCol[MAX_PATH];
+            wchar_t info[MAX_PATH];
+            //wstring info = GetFileInfoString();
             if (file.directory)
             {
-                swprintf_s(infoCol, L"<DIR>");
+                swprintf_s(info, L"<DIR>");
             } else {
                 uint64_t size = 0;
                 SYSTEMTIME date = {}, time = {};
@@ -189,11 +195,15 @@ void PaintDirectory(HWND hwnd, HDC hdc)
                 GetFileDate(file.name, &date);
                 GetFileTime(file.name, &time);
 
-                swprintf_s(infoCol, L"%-4s %7llu  %02d/%02d/%02d  %02d:%02d",
+                int hour12 = 12;
+                const wchar_t* ampm = L"am";
+                FormatTime(time.wHour, time.wMinute, hour12, ampm);
+
+                swprintf_s(info, L"%-4s %7llu  %02d/%02d/%02d  %02d:%02d%s",
                     extension.c_str(),
                     size,
                     date.wDay, date.wMonth, date.wYear % 100,
-                    time.wHour, time.wMinute);
+                    hour12, time.wMinute, ampm);
             }
 
             SetTextColor(memDC, GetSysColor(COLOR_WINDOWTEXT));
@@ -206,7 +216,11 @@ void PaintDirectory(HWND hwnd, HDC hdc)
             GetTextExtentPoint32W(memDC, nameCol, nameLen, &szName);
 
             SelectObject(memDC, font);
-            TextOutW(memDC, 8 + szName.cx, y, infoCol, (int)wcslen(infoCol));
+            TextOutW(memDC, 8 + szName.cx, y, info, (int)wcslen(info));
+
+            /*if (!info.empty()) {
+                 TextOutW(memDC, 8 + szName.cx, y, info.c_str(), (int)info.length());
+            }*/
 
             //bool bSelected = (index >= 0 && index < (int)selectedFiles.size()) && selectedFiles[index];
             bool bSelected = (index == selectedIndex);
