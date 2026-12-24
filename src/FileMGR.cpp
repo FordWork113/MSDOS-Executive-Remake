@@ -7,9 +7,9 @@
 
 #pragma comment(lib, "Shlwapi.lib")
 
-#include "MSDOS.h"
-#include "MainWnd.h"
-#include "MsgHandler.h"
+#include "MSDOS.hpp"
+#include "MainWnd.hpp"
+#include "MsgHandler.hpp"
 
 using namespace std;
 
@@ -79,8 +79,10 @@ void GetDIRPath()
 
 bool ChangeDIR(HWND hWnd, const wstring& path)
 {
+    wstring name = ToUpperStr(path);
+
     if (!SetCurrentDirectoryW(path.c_str())) {
-        MessageDefaultRes(ECHDIR, MB_OK, MB_ICONWARNING, nullptr, path.c_str());
+        MessageDefaultRes(ECHDIR, MB_OK, MB_ICONWARNING, nullptr, name.c_str());
         return false;
     }
 

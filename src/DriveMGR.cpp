@@ -2,10 +2,10 @@
 #include <windows.h>
 #include <stdio.h>
 
-#include "MSDOS.h"
-#include "MainWnd.h"
-#include "MsgHandler.h"
-#include "DriveMGR.h"
+#include "MSDOS.hpp"
+#include "MainWnd.hpp"
+#include "MsgHandler.hpp"
+#include "DriveMGR.hpp"
 
 const int startX = 7;
 const int spacing = 12;

@@ -1,7 +1,7 @@
 #pragma once
 
 #include <iostream>
-#include "MSDOS.h"
+#include "MSDOS.hpp"
 
 extern int viewMode;
 extern bool minShell;

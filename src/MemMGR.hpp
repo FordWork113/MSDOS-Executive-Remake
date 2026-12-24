@@ -2,7 +2,7 @@
 
 #include "framework.h"
 
-#include "FileMGR.h"
+#include "FileMGR.hpp"
 
 bool GetDriveFreeMEM(LPCWSTR szDrivePath, wchar_t* szOutBuffer, size_t bufferSize);
 bool GetRAMFreeMEM(wchar_t* szOutBuffer, size_t bufferSize);

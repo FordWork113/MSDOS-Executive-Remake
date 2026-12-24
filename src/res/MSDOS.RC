@@ -42,7 +42,6 @@ BEGIN
     DVERSION,     "Version %%"
     EADMSYS,      "For to perform operation need run as administrator."
     EFORMATN,     "Incorrect file format."
-    EENDSESSION,  "End session failed: "
     EREADDRIVE,   "Cannot read from drive "
 END
 
@@ -171,6 +170,22 @@ BEGIN
            CONTROL 1, 12, "static", SS_ICON | WS_CHILD, 24, 12, 17, 21
 END
 
+/*SABOUT DIALOG LOADONCALL MOVEABLE DISCARDABLE 26, 27, 189, 107
+STYLE WS_DLGFRAME | WS_POPUP
+BEGIN
+CONTROL "Microsoft Windows", 1, "static", SS_CENTER | WS_GROUP | WS_CHILD, 0, 5, 189, 8
+CONTROL "MS-DOS Executive", 2, "static", SS_CENTER | WS_GROUP | WS_CHILD, 0, 15, 189, 8
+CONTROL "Version 2.11 ", 14, "static", SS_CENTER | WS_GROUP | WS_CHILD, 0, 35, 189, 8
+CONTROL "Copyright © 1989 Microsoft Corp.", 4, "static", SS_CENTER | WS_GROUP | WS_CHILD, 0, 47, 189, 9
+CONTROL "OK" 13, "button", BS_DEFPUSHBUTTON | WS_GROUP | WS_TABSTOP | WS_CHILD, 78, 60, 32, 14
+CONTROL "", 6, "static", SS_BLACKRECT | WS_GROUP | WS_CHILD, 0, 77, 189, 2
+CONTROL "Disk Space Free:", 7, "static", SS_LEFT | WS_GROUP | WS_CHILD, 50, 83, 64, 8
+CONTROL "", 10, "static", SS_LEFT | WS_GROUP | WS_CHILD, 118, 83, 40, 8
+CONTROL "Memory Free:", 8, "static", SS_LEFT | WS_GROUP | WS_CHILD, 50, 95, 64, 8
+CONTROL "", 11, "static", SS_LEFT | WS_GROUP | WS_CHILD, 118, 95, 40, 8
+CONTROL 1, 12, "static", SS_ICON | WS_CHILD, 24, 12, 17, 21
+END*/
+
 DTABORTDLG DIALOG 20,20,90, 64
 STYLE WS_POPUPWINDOW | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "MS-DOS Executive"
@@ -225,20 +240,36 @@ END
 
 VS_VERSION_INFO VERSIONINFO
 FILEVERSION 1, 0, 0, 0
+PRODUCTVERSION 1, 0, 0, 0
+
 FILEFLAGSMASK 0x3fL
+
+#ifdef _DEBUG
+FILEFLAGS VS_FF_DEBUG | VS_FF_PRERELEASE | VS_FF_PATCHED
+#else
 FILEFLAGS VS_FF_PRERELEASE
-FILEOS 0x40004L
-FILETYPE 0x1L
+#endif
+
+/*VS_FF_PATCHED
+VS_FF_PRIVATEBUILD
+VS_FF_SPECIALBUILD*/
+
+
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
 FILESUBTYPE 0x0L
 BEGIN
 BLOCK "StringFileInfo"
 BEGIN
 BLOCK "040904B0"
 BEGIN
+VALUE "ProductName", "MS-DOS Executive Remake"
 VALUE "FileDescription", "MS-DOS Executive"
-VALUE "FileVersion", "1.0.0.0"
-VALUE "InternalName", "MSDOS"
 VALUE "LegalCopyright", "Copyright \xA9 2026 FordWork113"
+VALUE "FileVersion", "1.0.0.0"
+VALUE "ProductVersion", "Beta 1.0 R3, Update 2 (25/12/26)"
+VALUE "InternalName", "MSDOS"
+VALUE "OriginalFilename", "MSDOS.EXE"
 END
 END
 BLOCK "VarFileInfo"

@@ -1,12 +1,12 @@
 #include "framework.h"
 
-#include "MainWnd.h"
-#include "DIALOG.H"
-#include "FileMGR.h"
-#include "shstring.h"
-#include "Print.h"
+#include "MainWnd.hpp"
+#include "Dialog.hpp"
+#include "FileMGR.hpp"
+#include "Print.hpp"
 
-#include "MsgHandler.h"
+#include "shstring.h"
+#include "MsgHandler.hpp"
 
 bool minShell;
 bool programView;
@@ -375,7 +375,9 @@ INT_PTR CALLBACK MakeDirDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM l
             wchar_t path[MAX_PATH] = {};
             GetDlgItemTextW(hDlg, 4, path, MAX_PATH);
 
-            SetDlgItemResText(hDlg, 7, MMAKEDIR, path);
+            wstring name = ToUpperStr(path);
+
+            SetDlgItemResText(hDlg, 7, MMAKEDIR, name.c_str());
             EnableWindow(GetDlgItem(hDlg, IDOK), FALSE);
             UpdateWindow(hDlg);
 

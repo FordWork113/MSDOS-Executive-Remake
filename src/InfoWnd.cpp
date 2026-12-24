@@ -1,7 +1,7 @@
 #include <windows.h>
-#include "MSDOS.h"
-#include "MainWnd.h"
-#include "FileMGR.h"
+#include "MSDOS.hpp"
+#include "MainWnd.hpp"
+#include "FileMGR.hpp"
 
 static HWND hInfoWnd = NULL;
 static LPCWSTR InfoWindowClass = L"GetInfoWindow";

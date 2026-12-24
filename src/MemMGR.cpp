@@ -1,6 +1,6 @@
 #include "framework.h"
 
-#include "FileMGR.h"
+#include "FileMGR.hpp"
 
 bool GetDriveFreeMEM(LPCWSTR szDrivePath, wchar_t* szOutBuffer, size_t bufferSize) {
     ULARGE_INTEGER free;

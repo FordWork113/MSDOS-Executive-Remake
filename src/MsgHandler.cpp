@@ -1,6 +1,7 @@
 #include <windows.h>
 #include <stdarg.h>
 #include <string>
+#include "MSDOS.hpp"
 #include "shstring.h"
 
 static HINSTANCE g_hInst;
@@ -11,24 +12,24 @@ void WarnInit(HINSTANCE hInst, HWND hWndMain) {
     g_hwndMain = hWndMain;
 }
 
-std::wstring FormatResString(UINT idMsg, LPCWSTR name)
+wstring FormatResString(UINT idMsg, LPCWSTR name)
 {
     wchar_t buf[256];
     if (!LoadStringW(g_hInst, idMsg, buf, ARRAYSIZE(buf)))
         return L"";
 
-    std::wstring text = buf;
+    wstring text = buf;
     if (!name)
         return text;
 
-    const std::wstring mark = L"%%";
+    const wstring mark = L"%%";
     size_t pos = text.find(mark);
 
-    if (pos == std::wstring::npos)
+    if (pos == wstring::npos)
         return text + name;
 
     size_t nameLen = wcslen(name);
-    while (pos != std::wstring::npos) {
+    while (pos != wstring::npos) {
         text.replace(pos, mark.length(), name);
         pos = text.find(mark, pos + nameLen);
     }
@@ -61,7 +62,7 @@ int MessageDefault(LPCWSTR text, UINT buttons, UINT icon, LPCWSTR title, HWND ow
 
 int MessageDefaultRes(UINT idMsg, UINT buttons, UINT icon, LPCWSTR title, LPCWSTR name, HWND owner)
 {
-    std::wstring text = FormatResString(idMsg, name);
+    wstring text = FormatResString(idMsg, name);
     if (text.empty())
         text = L"Unknown error.";
 

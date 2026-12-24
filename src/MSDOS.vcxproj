@@ -43,22 +43,22 @@
     <ClCompile Include="Interface.cpp" />
     <ClCompile Include="MainWnd.cpp" />
     <ClCompile Include="MemMGR.cpp" />
-    <ClCompile Include="MsgHandler.h" />
+    <ClCompile Include="MsgHandler.hpp" />
     <ClCompile Include="MSDOS.cpp" />
     <ClCompile Include="Print.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="DriveMGR.h" />
-    <ClInclude Include="InfoWnd.h" />
-    <ClInclude Include="Interface.h" />
-    <ClInclude Include="MainWnd.h" />
-    <ClInclude Include="MemMGR.h" />
-    <ClInclude Include="Print.h" />
+    <ClInclude Include="DriveMGR.hpp" />
+    <ClInclude Include="InfoWnd.hpp" />
+    <ClInclude Include="Interface.hpp" />
+    <ClInclude Include="MainWnd.hpp" />
+    <ClInclude Include="MemMGR.hpp" />
+    <ClInclude Include="Print.hpp" />
     <ClInclude Include="SHSTRING.H" />
-    <ClInclude Include="Dialog.h" />
-    <ClInclude Include="FileMGR.h" />
+    <ClInclude Include="Dialog.hpp" />
+    <ClInclude Include="FileMGR.hpp" />
     <ClInclude Include="framework.h" />
-    <ClInclude Include="MSDOS.h" />
+    <ClInclude Include="MSDOS.hpp" />
     <ClInclude Include="SHMENU.H" />
   </ItemGroup>
   <ItemGroup>
@@ -71,8 +71,8 @@
     <ResourceCompile Include="res\MSDOS.RC" />
   </ItemGroup>
   <ItemGroup>
-    <Text Include="..\beta2.txt" />
     <Text Include="..\bugs.txt" />
+    <Text Include="..\release.txt" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>

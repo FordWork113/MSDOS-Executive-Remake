@@ -5,13 +5,13 @@
 #include "shstring.h"
 #include "shmenu.h"
 
-#include "DIALOG.H"
+#include "Dialog.hpp"
 
-#include "FileMGR.h"
-#include "MemMGR.h"
-#include "DriveMGR.h"
-#include "Print.h"
-#include "Interface.h"
+#include "FileMGR.hpp"
+#include "MemMGR.hpp"
+#include "DriveMGR.hpp"
+#include "Print.hpp"
+#include "Interface.hpp"
 
 using namespace std;
 

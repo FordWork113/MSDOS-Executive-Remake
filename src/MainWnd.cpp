@@ -1,10 +1,10 @@
 #include <windowsx.h>
 
-#include "MSDOS.h"
+#include "MSDOS.hpp"
 #include "SHSTRING.h"
-#include "MsgHandler.h"
-#include "FileMGR.h"
-#include "Interface.h"
+#include "MsgHandler.hpp"
+#include "FileMGR.hpp"
+#include "Interface.hpp"
 
 int viewMode;
 
@@ -533,7 +533,7 @@ void endSessionDlg(HWND hWnd) {
 
     case IDOK:
         if (!EndSession()) {
-            MessageDefaultRes(EENDSESSION + GetLastError(), MB_OK, MB_ICONERROR, nullptr, nullptr, hWnd);
+            MessageDefault(L"End session failed: " + GetLastError(), MB_OK, MB_ICONERROR, L"Error", hWnd);
         }
 
         break;

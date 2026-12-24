@@ -3,9 +3,9 @@
 
 #pragma comment(lib, "Shlwapi.lib")
 
-#include "MSDOS.h"
-#include "MainWnd.h"
-#include "MsgHandler.h"
+#include "MSDOS.hpp"
+#include "MainWnd.hpp"
+#include "MsgHandler.hpp"
 
 INT_PTR CALLBACK PrintMsg(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam) {
     UNREFERENCED_PARAMETER(lParam);

@@ -21,9 +21,8 @@
 #define SSIZE 70
 #define SEXTENSION 71
 #define FORMAT 72
-#define SYS 73
 #define FLOAD 74
-#define FORMATD 83
+#define FORMATD 75
 #define SABOUT 2000
 #define DTABORTDLG 100
 #define EXIT   2001

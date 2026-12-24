@@ -1,10 +1,10 @@
 #include <windows.h>
 #include <vector>
 
-#include "MainWnd.h"
-#include "Interface.h"
-#include "FileMGR.h"
-#include "DriveMGR.h"
+#include "MainWnd.hpp"
+#include "Interface.hpp"
+#include "FileMGR.hpp"
+#include "DriveMGR.hpp"
 
 int rowHeight = 16;
 int scrollPos = 0;

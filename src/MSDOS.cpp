@@ -2,11 +2,11 @@
 #include <windowsx.h>
 
 #include "framework.h"
-#include "MSDOS.h"
+#include "MSDOS.hpp"
 
-#include "MainWnd.h"
-#include "InfoWnd.h"
-#include "MsgHandler.h"
+#include "MainWnd.hpp"
+#include "InfoWnd.hpp"
+#include "MsgHandler.hpp"
 
 #define MAX_LOADSTRING 100
 
@@ -499,7 +499,7 @@ void InitConsole(HWND hWnd) {
 
 void setVersion() {
     verBuild = L"2.11";
-    devStage = L"(Beta 1.0, 07.12.26)";
+    devStage = L"(Beta 1.0 / R3, 25.12.26)";
 }
 
 void SetLICENSE() {

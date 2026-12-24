@@ -1,7 +1,7 @@
 #pragma once
 
 #include "framework.h"
-#include "MSDOS.h"
+#include "MSDOS.hpp"
 
 extern wstring dskList;
 extern wchar_t selectedDrive;

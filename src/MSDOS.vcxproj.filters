@@ -42,7 +42,7 @@
     <ClCompile Include="MsgHandler.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="MsgHandler.h">
+    <ClCompile Include="MsgHandler.hpp">
       <Filter>Файлы заголовков</Filter>
     </ClCompile>
     <ClCompile Include="Print.cpp">
@@ -56,34 +56,34 @@
     <ClInclude Include="framework.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="MSDOS.h">
+    <ClInclude Include="MSDOS.hpp">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="Dialog.h">
+    <ClInclude Include="Dialog.hpp">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="SHSTRING.H">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="FileMGR.h">
+    <ClInclude Include="FileMGR.hpp">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="MainWnd.h">
+    <ClInclude Include="MainWnd.hpp">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="MemMGR.h">
+    <ClInclude Include="MemMGR.hpp">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="InfoWnd.h">
+    <ClInclude Include="InfoWnd.hpp">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="Interface.h">
+    <ClInclude Include="Interface.hpp">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="Print.h">
+    <ClInclude Include="Print.hpp">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="DriveMGR.h">
+    <ClInclude Include="DriveMGR.hpp">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
   </ItemGroup>
@@ -103,7 +103,7 @@
     </ResourceCompile>
   </ItemGroup>
   <ItemGroup>
-    <Text Include="..\beta2.txt" />
     <Text Include="..\bugs.txt" />
+    <Text Include="..\release.txt" />
   </ItemGroup>
 </Project>
